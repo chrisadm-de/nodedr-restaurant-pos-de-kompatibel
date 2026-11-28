@@ -5,7 +5,8 @@ import { ArrowRight, Minus, Plus, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { ItemCombobox } from "@/components/inventory/item-combobox";
 import { SearchSelect } from "@/components/ui/search-select";
-import { WASTE_REASONS } from "@/components/inventory/log-waste-dialog";
+import { WASTE_REASONS, wasteReasonLabel } from "@/components/inventory/log-waste-dialog";
+import { useI18n } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,7 @@ export function JournalEntryForm({
   onDone: (e: JournalEntry, posted: boolean) => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const { data: items, isLoading: itemsLoading } = useStockItems(branchId);
   const { data: places } = usePlaces(branchId);
   const { data: matrix } = usePlaceMatrix(branchId);
@@ -250,7 +252,7 @@ export function JournalEntryForm({
             <ReviewTable title="Leaving stock" tone="out" empty="Nothing leaves stock.">
               {leaving.map(({ r, it, cost }) => (
                 <li key={r.key} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5">
-                  <span className="min-w-0 flex-1"><span className="font-medium">{it?.name}</span>{(r.from || r.wasteReason) && <span className="block text-xs text-muted-foreground">{[r.wasteReason && WASTE_REASONS.find((w) => w.value === r.wasteReason)?.label, r.from && `from ${placeName(r.from)}`].filter(Boolean).join(" · ")}</span>}</span>
+                  <span className="min-w-0 flex-1"><span className="font-medium">{it?.name}</span>{(r.from || r.wasteReason) && <span className="block text-xs text-muted-foreground">{[r.wasteReason && wasteReasonLabel(r.wasteReason, t), r.from && `from ${placeName(r.from)}`].filter(Boolean).join(" · ")}</span>}</span>
                   <span className="tabular-nums text-destructive">−{r.quantity} {r.unit}</span>
                   {cost != null && <span className="w-full text-right text-xs tabular-nums text-muted-foreground">{money(cost)}</span>}
                 </li>
@@ -406,7 +408,7 @@ export function JournalEntryForm({
                         <div className="flex flex-col gap-1.5">
                           <Label htmlFor={`r-${r.key}`}>Reason</Label>
                           <SearchSelect id={`r-${r.key}`} value={r.wasteReason} placeholder="Choose or type a reason…" onChange={(v) => patch(r.key, { wasteReason: v as WasteReason })} invalid={!!err(r.key, "reason")} aria-describedby={errId(r.key, "reason")}
-                            options={WASTE_REASONS.map((w) => ({ value: w.value, label: w.label }))} />
+                            options={WASTE_REASONS.map((w) => ({ value: w.value, label: t(w.labelKey) }))} />
                           {fieldError(r.key, "reason")}
                         </div>
                         {activePlaces.length > 0 && <div className="flex flex-col gap-1.5"><Label htmlFor={`f-${r.key}`}>Taken from (optional)</Label>{placeSelect(`f-${r.key}`, r.from, (v) => patch(r.key, { from: v }), "Not stated")}</div>}

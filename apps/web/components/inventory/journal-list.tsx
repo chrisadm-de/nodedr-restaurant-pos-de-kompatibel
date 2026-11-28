@@ -3,7 +3,8 @@
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { JOURNAL_TYPES } from "@/components/inventory/journal-entry-form";
-import { WASTE_REASONS } from "@/components/inventory/log-waste-dialog";
+import { wasteReasonLabel } from "@/components/inventory/log-waste-dialog";
+import { useI18n } from "@/lib/i18n/context";
 import { ProductionEntryDialog } from "@/components/inventory/production-entry-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -271,6 +272,7 @@ function ReverseDialog({ title, description, open, onClose, onConfirm, pending, 
 }
 
 function JournalDetails({ branchId, id, onClose, onEdit }: { branchId: string | null; id: string; onClose: () => void; onEdit: (e: JournalEntry) => void }) {
+  const { t } = useI18n();
   const { data: me } = useCurrentUser();
   const canReverse = hasPermission(me?.user, "production.void");
   const { data: e, isLoading, isError } = useJournalEntry(branchId, id);
@@ -315,7 +317,7 @@ function JournalDetails({ branchId, id, onClose, onEdit }: { branchId: string | 
                     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       {e.type === "TRANSFER" && <span className="flex items-center gap-1">{l.fromLocationName ?? "Not yet placed"} <ArrowRight aria-label="to" className="size-3" /> {l.toLocationName}</span>}
                       {e.type !== "TRANSFER" && (l.fromLocationName || l.toLocationName) && <span>{l.direction === "OUT" ? `from ${l.fromLocationName}` : `into ${l.toLocationName}`}</span>}
-                      {l.wasteReason && <span>{WASTE_REASONS.find((w) => w.value === l.wasteReason)?.label}</span>}
+                      {l.wasteReason && <span>{wasteReasonLabel(l.wasteReason, t)}</span>}
                       {l.enteredUnit !== l.ingredient.unit && <span>= {l.quantity} {l.ingredient.unit.toLowerCase()}</span>}
                       {l.value && <span className="tabular-nums">{money(l.value)}</span>}
                       {l.wasteStatus && l.wasteStatus !== "POSTED" && <span className="font-medium text-warning">Waste record: {l.wasteStatus === "PENDING_APPROVAL" ? "needs manager approval" : l.wasteStatus.toLowerCase()}</span>}

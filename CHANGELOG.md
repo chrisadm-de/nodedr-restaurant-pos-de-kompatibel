@@ -339,6 +339,37 @@ record starts here.
   ~181 strings across the eleven files, largest are waste (28), procurement
   (25) and areas (23) — plus the rest of inventory, settings sub-pages,
   accounting, team, reports, marketing, delivery and docs.
+- Still English inside those pages: their own filter bars, tables and dialogs —
+  ~181 strings across the eleven files, largest are waste (28), procurement
+  (25) and areas (23) — plus the rest of inventory, settings sub-pages,
+  accounting, team, reports, marketing, delivery and docs.
+
+**German UI language: food-waste page and dialog translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 72 new keys (1255 → 1327,
+  identical key set in all three). Covers the shared filter/table vocabulary
+  (from/to/item/reason/shift/type/status/quantity/export), the shift names, the
+  nine waste reasons, the waste summary cards and the log-waste dialog.
+- `components/inventory/log-waste-dialog.tsx` — `WASTE_REASONS` now carries
+  `labelKey` instead of a hardcoded `label`; the stored enum value is unchanged,
+  so the API and stored rows are unaffected. Added `wasteReasonLabel(value, t)`
+  so the three other readers share one fallback-to-raw-value rule instead of
+  duplicating a lookup each.
+- Because `WASTE_REASONS` is imported by `journal-list.tsx` and
+  `journal-entry-form.tsx`, dropping `.label` broke six call sites. `tsc`
+  caught all six; each now goes through `wasteReasonLabel` (or `t(labelKey)` in
+  the option list), and both files got the `useI18n()` hook they lacked.
+- `app/(dashboard)/inventory/waste/page.tsx` — filters, summary, table headers,
+  status badges, review buttons and empty state translated; `STATUS` became
+  `STATUS_KEY`.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 55
+  keys used by these four files resolve in en/es/de. German waste strings
+  confirmed in the built client bundle.
+- Still English: the other inventory screens (journal list/detail, stock journal
+  voucher, recipes, production, procurement, transfers, yield analysis,
+  suppliers, purchase orders, shopping list, stock take, areas, stock report,
+  movements) — roughly 460 strings — plus settings sub-pages, accounting, team,
+  reports, marketing, delivery and docs.
 - Still English: the other settings sub-pages (payment gateways, verifactu,
   backup, integrations, staff, roles, security, sync, updates, webhooks,
   api-keys, audit-log, buzzers, customer-screen), inventory (767 strings),
