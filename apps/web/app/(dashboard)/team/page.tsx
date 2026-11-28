@@ -22,16 +22,19 @@ import {
 import { ApiError } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
-const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong");
+const errMsg = (e: unknown, t: (k: string) => string) =>
+  e instanceof ApiError ? e.message : t("team.somethingWrong");
 const fmtDate = (s: string) => new Date(s).toLocaleDateString([], { day: "numeric", month: "short" });
 const fmtTime = (s: string) => new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const TABS = ["schedule", "leave", "payroll", "performance"] as const;
 type Tab = (typeof TABS)[number];
 
 function Schedule({ branchId }: { branchId: string | null }) {
+  const { t } = useI18n();
   const [from, setFrom] = useState(() => iso(new Date()));
   const to = iso(addDays(new Date(from), 6));
   const { data: shifts, isLoading } = useShifts(branchId, from, to);
@@ -40,14 +43,14 @@ function Schedule({ branchId }: { branchId: string | null }) {
   const [form, setForm] = useState({ userId: "", date: iso(new Date()), start: "09:00", end: "17:00" });
 
   const submit = () => {
-    if (!form.userId) return toast.error("Pick a staff member");
+    if (!form.userId) return toast.error(t("team.schedule.pickStaff"));
     addShift.mutate(
       {
         userId: form.userId,
         startsAt: new Date(`${form.date}T${form.start}`).toISOString(),
         endsAt: new Date(`${form.date}T${form.end}`).toISOString(),
       },
-      { onSuccess: () => toast.success("Shift added"), onError: (e) => toast.error(errMsg(e)) },
+      { onSuccess: () => toast.success(t("team.schedule.shiftAdded")), onError: (e) => toast.error(errMsg(e, t)) },
     );
   };
 
@@ -55,12 +58,12 @@ function Schedule({ branchId }: { branchId: string | null }) {
     <div className="flex flex-col gap-4">
       <Card className="grid gap-3 p-4 sm:grid-cols-5">
         <select
-          aria-label="Staff"
+          aria-label={t("team.schedule.staff")}
           value={form.userId}
           onChange={(e) => setForm({ ...form, userId: e.target.value })}
           className="rounded-lg border border-border bg-background px-2 py-2 text-sm"
         >
-          <option value="">Staff…</option>
+          <option value="">{t("team.schedule.staff")}…</option>
           {staff?.map((s) => (
             <option key={s.userId} value={s.userId}>
               {s.name}
@@ -70,12 +73,12 @@ function Schedule({ branchId }: { branchId: string | null }) {
         <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
         <Input type="time" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
         <Input type="time" value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />
-        <Button onClick={submit} disabled={addShift.isPending}>Add shift</Button>
+        <Button onClick={submit} disabled={addShift.isPending}>{t("team.schedule.addShift")}</Button>
       </Card>
       <div className="flex items-center gap-2 text-sm">
-        <Button size="sm" variant="outline" onClick={() => setFrom(iso(addDays(new Date(from), -7)))}>← Prev</Button>
+        <Button size="sm" variant="outline" onClick={() => setFrom(iso(addDays(new Date(from), -7)))}>{t("team.schedule.prev")}</Button>
         <span className="text-muted-foreground">{fmtDate(from)} – {fmtDate(to)}</span>
-        <Button size="sm" variant="outline" onClick={() => setFrom(iso(addDays(new Date(from), 7)))}>Next →</Button>
+        <Button size="sm" variant="outline" onClick={() => setFrom(iso(addDays(new Date(from), 7)))}>{t("team.schedule.next")}</Button>
       </div>
       <Card className="flex flex-col divide-y divide-border p-2">
         {isLoading ? (
@@ -87,11 +90,11 @@ function Schedule({ branchId }: { branchId: string | null }) {
               <span className="text-muted-foreground">
                 {fmtDate(s.startsAt)} · {fmtTime(s.startsAt)} – {fmtTime(s.endsAt)}
               </span>
-              <Button size="sm" variant="outline" onClick={() => deleteShift.mutate(s.id)}>Remove</Button>
+              <Button size="sm" variant="outline" onClick={() => deleteShift.mutate(s.id)}>{t("team.schedule.remove")}</Button>
             </div>
           ))
         ) : (
-          <p className="p-6 text-center text-sm text-muted-foreground">No shifts this week.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">{t("team.schedule.none")}</p>
         )}
       </Card>
     </div>
@@ -99,6 +102,7 @@ function Schedule({ branchId }: { branchId: string | null }) {
 }
 
 function Leave({ branchId }: { branchId: string | null }) {
+  const { t } = useI18n();
   const { data, isLoading } = useLeave(branchId);
   const { decideLeave } = useHrActions(branchId);
   return (
@@ -119,26 +123,33 @@ function Leave({ branchId }: { branchId: string | null }) {
             </div>
             {l.status === "PENDING" ? (
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => decideLeave.mutate({ id: l.id, status: "APPROVED" }, { onError: (e) => toast.error(errMsg(e)) })}>
-                  Approve
+                <Button size="sm" onClick={() => decideLeave.mutate({ id: l.id, status: "APPROVED" }, { onError: (e) => toast.error(errMsg(e, t)) })}>
+                  {t("team.leave.approve")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => decideLeave.mutate({ id: l.id, status: "REJECTED" }, { onError: (e) => toast.error(errMsg(e)) })}>
-                  Reject
+                <Button size="sm" variant="outline" onClick={() => decideLeave.mutate({ id: l.id, status: "REJECTED" }, { onError: (e) => toast.error(errMsg(e, t)) })}>
+                  {t("team.leave.reject")}
                 </Button>
               </div>
             ) : (
-              <span className="text-xs text-muted-foreground">{l.status.toLowerCase()}</span>
+              <span className="text-xs text-muted-foreground">
+                {l.status === "APPROVED"
+                  ? t("team.leave.status.approved")
+                  : l.status === "REJECTED"
+                    ? t("team.leave.status.rejected")
+                    : t("team.leave.status.pending")}
+              </span>
             )}
           </div>
         ))
       ) : (
-        <p className="p-6 text-center text-sm text-muted-foreground">No leave requests.</p>
+        <p className="p-6 text-center text-sm text-muted-foreground">{t("team.leave.none")}</p>
       )}
     </Card>
   );
 }
 
 function RunDetail({ branchId, id }: { branchId: string | null; id: string }) {
+  const { t } = useI18n();
   const { data } = usePayrollRun(branchId, id);
   const { finalizeRun, deleteRun } = useHrActions(branchId);
   const [adjusting, setAdjusting] = useState<string | null>(null);
@@ -151,22 +162,28 @@ function RunDetail({ branchId, id }: { branchId: string | null; id: string }) {
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-foreground">
-          {fmtDate(data.periodStart)} – {fmtDate(data.periodEnd)} · {data.status.toLowerCase()} · tip pool{" "}
-          {formatCurrency(data.tipPool)}
+          {fmtDate(data.periodStart)} – {fmtDate(data.periodEnd)} · {data.status.toLowerCase()} ·{" "}
+          {t("team.payroll.tipPool", { amount: formatCurrency(data.tipPool) })}
           {data.status === "PAID" && data.paidAt
-            ? ` · paid ${fmtDate(data.paidAt)}${data.paymentMethod ? ` by ${data.paymentMethod.replace("_", " ").toLowerCase()}` : ""}`
+            ? ` · ${t("team.payroll.paidOn", { date: fmtDate(data.paidAt) })}${
+                data.paymentMethod
+                  ? t("team.payroll.byMethod", { method: data.paymentMethod.replace("_", " ").toLowerCase() })
+                  : ""
+              }`
             : ""}
         </p>
         {data.status === "DRAFT" && (
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => finalizeRun.mutate(id, { onSuccess: () => runToast.success("Payroll finalized - adjustments are now locked"), onError: (e) => runToast.error(errMsg(e)) })}>
-              Finalize
+            <Button size="sm" onClick={() => finalizeRun.mutate(id, { onSuccess: () => runToast.success(t("team.payroll.finalizedToast")), onError: (e) => runToast.error(errMsg(e, t)) })}>
+              {t("team.payroll.finalize")}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => deleteRun.mutate(id, { onError: (e) => runToast.error(errMsg(e)) })}>Discard draft</Button>
+            <Button size="sm" variant="outline" onClick={() => deleteRun.mutate(id, { onError: (e) => runToast.error(errMsg(e, t)) })}>
+              {t("team.payroll.discardDraft")}
+            </Button>
           </div>
         )}
         {data.status === "FINALIZED" && (
-          <Button size="sm" onClick={() => setPaying(true)}>Mark as paid</Button>
+          <Button size="sm" onClick={() => setPaying(true)}>{t("team.payroll.markPaid")}</Button>
         )}
       </div>
       <StatusNote note={note} onClear={clear} />
@@ -174,9 +191,16 @@ function RunDetail({ branchId, id }: { branchId: string | null; id: string }) {
         <table className="w-full min-w-[640px] text-sm">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
-              <th className="py-1">Staff</th><th>Hours</th><th>Base</th><th>Leave −</th><th>Tips</th>
-              <th>Allow. +</th><th>Bonus +</th><th>Advance −</th><th>Other −</th>
-              <th className="text-right">Net</th><th />
+              <th className="py-1">{t("team.payroll.colStaff")}</th>
+              <th>{t("team.payroll.colHours")}</th>
+              <th>{t("team.payroll.colBase")}</th>
+              <th>{t("team.payroll.colLeave")}</th>
+              <th>{t("team.payroll.colTips")}</th>
+              <th>{t("team.payroll.colAllowances")}</th>
+              <th>{t("team.payroll.colBonus")}</th>
+              <th>{t("team.payroll.colAdvance")}</th>
+              <th>{t("team.payroll.colOther")}</th>
+              <th className="text-right">{t("team.payroll.colNet")}</th><th />
             </tr>
           </thead>
           <tbody>
@@ -195,7 +219,7 @@ function RunDetail({ branchId, id }: { branchId: string | null; id: string }) {
                 <td className="whitespace-nowrap text-right">
                   {editable && (
                     <Button size="sm" variant="ghost" className="h-8 px-2" onClick={() => setAdjusting(l.user.id)}>
-                      Adjust
+                      {t("team.payroll.adjust")}
                     </Button>
                   )}
                   <SlipButton branchId={branchId} runId={id} userId={l.user.id} />
@@ -205,7 +229,9 @@ function RunDetail({ branchId, id }: { branchId: string | null; id: string }) {
           </tbody>
         </table>
       </div>
-      <p className="text-right text-sm font-semibold">Total {formatCurrency(data.totalNet)}</p>
+      <p className="text-right text-sm font-semibold">
+        {t("team.payroll.total", { amount: formatCurrency(data.totalNet) })}
+      </p>
       {adjustingLine && (
         <AdjustLineDialog key={adjustingLine.id} branchId={branchId} runId={id} line={adjustingLine} onClose={() => setAdjusting(null)} />
       )}
@@ -215,6 +241,7 @@ function RunDetail({ branchId, id }: { branchId: string | null; id: string }) {
 }
 
 function Payroll({ branchId }: { branchId: string | null }) {
+  const { t } = useI18n();
   const { data: pay } = usePay(branchId);
   const { data: runs } = usePayrollRuns(branchId);
   const { setPay, createRun } = useHrActions(branchId);
@@ -230,38 +257,38 @@ function Payroll({ branchId }: { branchId: string | null }) {
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3 p-4">
-        <p className="text-sm font-medium text-foreground">Pay rates</p>
+        <p className="text-sm font-medium text-foreground">{t("team.pay.rates")}</p>
         {pay?.map((p) => {
           const d = draft[p.userId] ?? { payType: p.payType ?? "MONTHLY", rate: String(p.rate ?? ""), ot: p.overtimeAfterHours != null ? String(p.overtimeAfterHours) : "", mult: String(p.overtimeMultiplier ?? 1.5), grace: p.lateGraceMinutes != null ? String(p.lateGraceMinutes) : "", absent: !!p.deductAbsence };
           return (
             <div key={p.userId} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="w-40 truncate">{p.name}</span>
               <select
-                aria-label="Pay type"
+                aria-label={t("team.pay.payType")}
                 value={d.payType}
                 onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, payType: e.target.value as "MONTHLY" | "HOURLY" } })}
                 className="rounded-lg border border-border bg-background px-2 py-1.5"
               >
-                <option value="MONTHLY">Monthly</option>
-                <option value="HOURLY">Hourly</option>
+                <option value="MONTHLY">{t("team.pay.typeMonthly")}</option>
+                <option value="HOURLY">{t("team.pay.typeHourly")}</option>
               </select>
               <Input
                 className="w-28"
                 inputMode="decimal"
-                placeholder="Rate"
+                placeholder={t("team.pay.rate")}
                 value={d.rate}
                 onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, rate: e.target.value } })}
               />
               {d.payType === "HOURLY" && (
                 <>
-                  <Input aria-label="Overtime after hours a day" className="w-28" inputMode="decimal" placeholder="OT after h/day" value={d.ot} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, ot: e.target.value } })} />
-                  <Input aria-label="Overtime multiplier" className="w-20" inputMode="decimal" placeholder="x1.5" value={d.mult} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, mult: e.target.value } })} />
+                  <Input aria-label={t("team.pay.otAfter")} className="w-28" inputMode="decimal" placeholder={t("team.pay.otAfterShort")} value={d.ot} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, ot: e.target.value } })} />
+                  <Input aria-label={t("team.pay.otMultiplier")} className="w-20" inputMode="decimal" placeholder="x1.5" value={d.mult} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, mult: e.target.value } })} />
                 </>
               )}
               {d.payType === "MONTHLY" && (
                 <>
-                  <Input aria-label="Late grace minutes" className="w-28" inputMode="numeric" placeholder="Late after (min)" value={d.grace} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, grace: e.target.value } })} />
-                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={d.absent} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, absent: e.target.checked } })} /> Deduct absent days</label>
+                  <Input aria-label={t("team.pay.lateGrace")} className="w-28" inputMode="numeric" placeholder={t("team.pay.lateAfter")} value={d.grace} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, grace: e.target.value } })} />
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={d.absent} onChange={(e) => setDraft({ ...draft, [p.userId]: { ...d, absent: e.target.checked } })} /> {t("team.pay.deductAbsent")}</label>
                 </>
               )}
               <Button
@@ -270,11 +297,11 @@ function Payroll({ branchId }: { branchId: string | null }) {
                 onClick={() =>
                   setPay.mutate(
                     { userId: p.userId, payType: d.payType, rate: Number(d.rate), overtimeAfterHours: d.ot ? Number(d.ot) : null, overtimeMultiplier: d.mult ? Number(d.mult) : undefined, lateGraceMinutes: d.grace.trim() !== "" ? Number(d.grace) : null, deductAbsence: d.absent },
-                    { onSuccess: () => toast.success("Saved"), onError: (e) => toast.error(errMsg(e)) },
+                    { onSuccess: () => toast.success(t("team.pay.saved")), onError: (e) => toast.error(errMsg(e, t)) },
                   )
                 }
               >
-                Save
+                {t("team.pay.save")}
               </Button>
             </div>
           );
@@ -293,15 +320,15 @@ function Payroll({ branchId }: { branchId: string | null }) {
                   setOpen((r as { id: string }).id);
                   for (const w of (r as { warnings?: string[] }).warnings ?? []) toast.error(w);
                 },
-                onError: (e) => toast.error(errMsg(e)),
+                onError: (e) => toast.error(errMsg(e, t)),
               },
             )
           }
         >
-          Run payroll
+          {t("team.pay.runPayroll")}
         </Button>
         <p className="w-full text-xs text-muted-foreground">
-          Uses clocked hours from Attendance, approved unpaid leave, and splits the period&rsquo;s tips by hours worked.
+          {t("team.pay.runHint")}
         </p>
       </Card>
       {runs?.map((r) => (
@@ -322,6 +349,7 @@ function Payroll({ branchId }: { branchId: string | null }) {
 }
 
 function Performance({ branchId }: { branchId: string | null }) {
+  const { t } = useI18n();
   const [range, setRange] = useState(() => ({ from: iso(addDays(new Date(), -29)), to: iso(new Date()) }));
   const { data, isLoading } = usePerformance(branchId, range.from, range.to);
   return (
@@ -336,7 +364,14 @@ function Performance({ branchId }: { branchId: string | null }) {
         ) : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
-              <tr><th className="py-1">Staff</th><th>Orders</th><th>Sales</th><th>Tips</th><th>Hours</th><th className="text-right">Sales / hour</th></tr>
+              <tr>
+                <th className="py-1">{t("team.perf.colStaff")}</th>
+                <th>{t("team.perf.colOrders")}</th>
+                <th>{t("team.perf.colSales")}</th>
+                <th>{t("team.perf.colTips")}</th>
+                <th>{t("team.perf.colHours")}</th>
+                <th className="text-right">{t("team.perf.colSalesPerHour")}</th>
+              </tr>
             </thead>
             <tbody>
               {data?.map((r) => (
@@ -357,31 +392,39 @@ function Performance({ branchId }: { branchId: string | null }) {
   );
 }
 
+const TAB_KEY: Record<Tab, string> = {
+  schedule: "team.tab.schedule",
+  leave: "team.tab.leave",
+  payroll: "team.tab.payroll",
+  performance: "team.tab.performance",
+};
+
 function TeamView() {
+  const { t } = useI18n();
   const { branchId } = useBranch();
   const params = useSearchParams();
   const [tab, setTab] = useState<Tab>(() => {
-    const t = params.get("tab");
-    return TABS.find((x) => x === t) ?? "schedule";
+    const tabParam = params.get("tab");
+    return TABS.find((x) => x === tabParam) ?? "schedule";
   });
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Team</h1>
-        <p className="text-sm text-muted-foreground">Schedules, leave, payroll and performance</p>
+        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">{t("team.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("team.subtitle")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => (
+        {TABS.map((tabKey) => (
           <button
-            key={t}
+            key={tabKey}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(tabKey)}
             className={cn(
               "rounded-full border px-3.5 py-1 text-xs capitalize transition-colors",
-              tab === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-secondary",
+              tab === tabKey ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-secondary",
             )}
           >
-            {t}
+            {t(TAB_KEY[tabKey])}
           </button>
         ))}
       </div>

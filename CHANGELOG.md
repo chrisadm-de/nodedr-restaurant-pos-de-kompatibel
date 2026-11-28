@@ -394,6 +394,28 @@ record starts here.
   the built client bundle.
 - Still English: team/payroll, accounting, marketing, docs, the remaining
   inventory screens and settings sub-pages.
+- Still English: team/payroll, accounting, marketing, docs, the remaining
+  inventory screens and settings sub-pages.
+
+**German UI language: team page (schedule, leave, payroll, performance)**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 61 new keys (1353 → 1414,
+  identical key set in all three). Covers the four tabs, the shift form, leave
+  approval, the whole payroll run table with its column headers, pay rates, and
+  the performance table.
+- `app/(dashboard)/team/page.tsx` — every label through `t()`. `TABS` keeps its
+  enum order with a `TAB_KEY` map beside it, so tab switching still works while
+  the labels are translated. Leave status falls back through an explicit
+  approved/rejected/pending branch instead of printing the raw enum.
+- `errMsg` is a module-level helper with no hook access, so it now takes the
+  translate function; all seven call sites pass `t`.
+- Fixed two more `t` shadows in `TeamView`: `const t = params.get("tab")` and
+  `TABS.map((t) => ...)`; renamed to `tabParam` / `tabKey`.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 61
+  keys used by the team page resolve in en/es/de. German strings confirmed in
+  the built client bundle.
+- Still English: accounting, marketing, docs, the remaining inventory screens,
+  settings sub-pages and the payroll dialogs in `components/team/`.
 - Still English: the other settings sub-pages (payment gateways, verifactu,
   backup, integrations, staff, roles, security, sync, updates, webhooks,
   api-keys, audit-log, buzzers, customer-screen), inventory (767 strings),
