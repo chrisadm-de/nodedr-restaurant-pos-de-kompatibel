@@ -23,6 +23,7 @@ import { useRefundOrder } from "@/hooks/use-orders";
 import { useGatewayRefund, useOrderGatewayPayments } from "@/hooks/use-payment-gateways";
 import { fromMinorUnits } from "@/lib/money-units";
 import { api, ApiError } from "@/lib/api";
+import { useI18n } from "@/lib/i18n/context";
 
 const METHODS: PaymentMethodDto[] = ["CASH", "CARD", "UPI", "OTHER", "STORE_CREDIT"];
 
@@ -37,6 +38,7 @@ export function RefundDialog({
   orderNumber: string;
   maxAmount: number;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [rawAmount, setAmount] = useState(String(maxAmount));
   const [method, setMethod] = useState<PaymentMethodDto>("CASH");
@@ -74,10 +76,10 @@ export function RefundDialog({
         { paymentId: online.id, amount: Number(amount), reason: reason || undefined, returnedItems: returnedItems() },
         {
           onSuccess: () => {
-            toast.success(`Sent ${amount} back to the customer's original payment on order #${orderNumber}`);
+            toast.success(t("orders.refund.sentBack", { amount, number: orderNumber }));
             setOpen(false);
           },
-          onError: (err) => toast.error(err instanceof ApiError ? err.message : "Refund failed"),
+          onError: (err) => toast.error(err instanceof ApiError ? err.message : t("orders.refund.failed")),
         },
       );
       return;
@@ -96,10 +98,10 @@ export function RefundDialog({
       },
       {
         onSuccess: () => {
-          toast.success(`Refunded ${amount} on order #${orderNumber}`);
+          toast.success(t("orders.refund.refunded", { amount, number: orderNumber }));
           setOpen(false);
         },
-        onError: (err) => toast.error(err instanceof ApiError ? err.message : "Refund failed"),
+        onError: (err) => toast.error(err instanceof ApiError ? err.message : t("orders.refund.failed")),
       },
     );
   };
@@ -108,7 +110,7 @@ export function RefundDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button variant="ghost" size="icon" aria-label={`Refund order ${orderNumber}`} title="Refund" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+          <Button variant="ghost" size="icon" aria-label={t("orders.refund.aria", { number: orderNumber })} title={t("orders.refund.ariaShort")} className="h-8 w-8 text-muted-foreground hover:text-destructive">
             <RotateCcw className="h-3.5 w-3.5" />
           </Button>
         }
@@ -116,10 +118,10 @@ export function RefundDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Refund order #{orderNumber}</DialogTitle>
+            <DialogTitle>{t("orders.refund.title", { number: orderNumber })}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="refund-amount">Amount (max {effectiveMax})</Label>
+            <Label htmlFor="refund-amount">{t("orders.refund.amount", { max: effectiveMax })}</Label>
             <Input
               id="refund-amount"
               type="number"
@@ -136,36 +138,39 @@ export function RefundDialog({
             <div className="flex flex-col gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Label htmlFor="refund-via-gw" className="font-medium">Send it back to the customer&apos;s original payment</Label>
+                  <Label htmlFor="refund-via-gw" className="font-medium">{t("orders.refund.backToOriginal")}</Label>
                   <p className="text-xs text-muted-foreground">
-                    {online.provider} · up to {formatCurrency(onlineMax, online.currency)} of this online payment can still be refunded. It reaches the customer in the provider&apos;s normal refund time.
+                    {t("orders.refund.providerHint", {
+                      provider: online.provider,
+                      amount: formatCurrency(onlineMax, online.currency),
+                    })}
                   </p>
                 </div>
                 <Switch id="refund-via-gw" checked={viaGateway} onCheckedChange={setViaGateway} />
               </div>
-              {useGateway && <p className="text-xs text-muted-foreground">This is sent once and cannot be recalled. It is recorded here only after the provider accepts it.</p>}
+              {useGateway && <p className="text-xs text-muted-foreground">{t("orders.refund.irreversible")}</p>}
             </div>
           )}
           {!useGateway && (
             <div className="flex flex-col gap-2">
-              <Label>Refund method</Label>
-              <PaymentMethodButtons methods={METHODS} value={method} onChange={setMethod} label="Refund method" />
+              <Label>{t("orders.refund.method")}</Label>
+              <PaymentMethodButtons methods={METHODS} value={method} onChange={setMethod} label={t("orders.refund.method")} />
             </div>
           )}
           <div className="flex flex-col gap-2">
-            <Label htmlFor="refund-reason">Reason (optional)</Label>
+            <Label htmlFor="refund-reason">{t("orders.refund.reason")}</Label>
             <Input id="refund-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           {order && order.items.length > 0 && (
             <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              <legend className="px-1 text-sm font-medium">Returned to stock</legend>
+              <legend className="px-1 text-sm font-medium">{t("orders.refund.returnedToStock")}</legend>
               <p className="text-xs text-muted-foreground">
-                A refund alone does not change stock. Enter only the units that physically came back and can be reused.
+                {t("orders.refund.returnedHint")}
               </p>
               {order.items.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
                   <Label htmlFor={`ret-${item.id}`} className="min-w-0 flex-1 truncate">
-                    {item.nameSnapshot} <span className="text-muted-foreground">(sold {item.quantity})</span>
+                    {item.nameSnapshot} <span className="text-muted-foreground">{t("orders.refund.sold", { count: item.quantity })}</span>
                   </Label>
                   <Input
                     id={`ret-${item.id}`}
@@ -185,7 +190,11 @@ export function RefundDialog({
           )}
           <DialogFooter>
             <Button type="submit" variant="destructive" disabled={pending}>
-              {pending ? "Refunding…" : useGateway ? `Refund ${amount || ""} to the original payment`.trim() : "Issue refund"}
+              {pending
+                ? t("orders.refund.refunding")
+                : useGateway
+                  ? t("orders.refund.toOriginal", { amount }).trim()
+                  : t("orders.refund.issue")}
             </Button>
           </DialogFooter>
         </form>

@@ -1,8 +1,10 @@
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 // Online = guest ordered via website/QR; Offline = entered by staff.
 export function ChannelBadge({ channel }: { channel: "STAFF" | "ONLINE" }) {
+  const { t } = useI18n();
   const online = channel === "ONLINE";
   return (
     <Badge
@@ -12,25 +14,27 @@ export function ChannelBadge({ channel }: { channel: "STAFF" | "ONLINE" }) {
         online ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground",
       )}
     >
-      {online ? "Online" : "Offline"}
+      {online ? t("channel.online") : t("channel.offline")}
     </Badge>
   );
 }
 
-export const ORDER_TYPE_LABEL: Record<string, string> = {
-  DINE_IN: "Dine-in",
-  TAKEAWAY: "Takeaway",
-  DELIVERY: "Delivery",
-  DRIVE_THRU: "Drive-thru",
-  QR_ORDER: "QR order",
-  KIOSK: "Kiosk",
-  PHONE: "Phone",
+export const ORDER_TYPE_KEY: Record<string, string> = {
+  DINE_IN: "orderType.dineIn",
+  TAKEAWAY: "orderType.takeaway",
+  DELIVERY: "orderType.delivery",
+  DRIVE_THRU: "orderType.driveThru",
+  QR_ORDER: "orderType.qrOrder",
+  KIOSK: "orderType.kiosk",
+  PHONE: "orderType.phone",
 };
 
 export function TypeBadge({ type }: { type: string }) {
+  const { t } = useI18n();
+  const key = ORDER_TYPE_KEY[type];
   return (
     <Badge variant="secondary" className="font-normal">
-      {ORDER_TYPE_LABEL[type] ?? type.replace("_", " ")}
+      {key ? t(key) : type.replace("_", " ")}
     </Badge>
   );
 }

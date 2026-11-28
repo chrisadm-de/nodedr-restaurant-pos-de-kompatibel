@@ -193,6 +193,33 @@ record starts here.
   German tables strings confirmed in the built client bundle.
 - Still English: orders, inventory, settings, accounting, team, reports,
   customers, marketing, and the remaining sub-pages.
+**German UI language: orders (list, detail, cancel, refund) translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 139 new keys (620 → 759,
+  identical key set in all three; net +139 because the "add another round"
+  sentence was split into before/after keys instead of one string that had to
+  be cut at a substring). Covers the orders list, its tabs and filter chips, the
+  order detail dialog, cancel/decline dialogs with their reason presets, the
+  admin delete dialog, the scan/search input, delivery-where, edit-bill and the
+  refund dialog.
+- `apps/web/components/orders/*` and `app/(dashboard)/orders/page.tsx` — every
+  label goes through `t()`. `TABS` and `FILTERS` now carry `labelKey` instead of
+  a literal label, and `timeAgo` takes the translate function so "2h ago"
+  becomes "vor 2 Std.".
+- `components/orders/channel-badges.tsx` — `ORDER_TYPE_LABEL` became
+  `ORDER_TYPE_KEY` and `TypeBadge` translates it; it had no other consumers, so
+  the rename is safe. `ChannelBadge` follows the same key map.
+- Four more shadows of the translate function, renamed to `tb` / `tabParam`
+  before they could break the build: `orders/page.tsx` (`const t = params.get`)
+  and its `TABS.map((t) => ...)`, and `edit-bill-dialog.tsx`
+  (`freeTables.filter((t) => ...)` and `.map((t) => ...)`). These are the same
+  pattern that produced one real type error in the tables commit.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, and all
+  136 keys used by the orders code resolve in `en.json`, `es.json` and `de.json`.
+  German orders strings confirmed in the built client bundle.
+- Still English: inventory, settings, accounting, team, reports, customers,
+  marketing, delivery, customer display and the remaining sub-pages.
+
 
 
 
