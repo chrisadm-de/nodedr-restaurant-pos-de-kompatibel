@@ -170,6 +170,30 @@ record starts here.
   client bundle.
 - Still English: orders list, tables page, inventory, settings, accounting,
   team, reports, customers. ~1,700 strings across ~166 files remain.
+**German UI language: tables (floor plan, waitlist, guest codes) translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 173 new keys (447 → 620,
+  identical key set in all three). Covers the tables page, both tile variants,
+  the requests bar, layouts bar, elapsed timer, bill/merge/QR dialogs, both
+  floor dialogs, bulk create and bulk edit dialogs, the waitlist panel and the
+  guest ordering codes panel.
+- `apps/web/components/tables/*` and `app/(dashboard)/tables/page.tsx` — every
+  label goes through `t()`. `SHAPE_LABEL` in `bulk-tables-dialogs.tsx` became
+  `SHAPE_LABEL_KEY`; it was only read inside that file, so renaming it was safe.
+- `guest-codes-panel.tsx` now defines the `localeTag` it passes to
+  `toLocaleTimeString` (the opening/closing time follows the UI language).
+- Three variable shadows the translation exposed, all caught by `tsc` or by the
+  `.map((t) => ...)` pattern: `tables/page.tsx` (`existing={...map((t) => t.number)}`),
+  `bulk-tables-dialogs.tsx` (`tables.map((t) => t.id)`) and
+  `merge-table-dialog.tsx` (`otherOccupiedTables.map((t) => ...)`). Each shadowed
+  the translate function; renamed to `tb`. The merge-dialog one was a real type
+  error that `tsc --noEmit` reported before this was committed.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, and all
+  170 keys used by the tables code resolve in both `en.json` and `de.json`.
+  German tables strings confirmed in the built client bundle.
+- Still English: orders, inventory, settings, accounting, team, reports,
+  customers, marketing, and the remaining sub-pages.
+
 
 
 ## Unchanged from upstream
