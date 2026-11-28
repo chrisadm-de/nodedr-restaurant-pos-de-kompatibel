@@ -277,6 +277,29 @@ record starts here.
 - Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all
   148 keys used by the menu code resolve in en/es/de. German menu strings
   confirmed in the built client bundle.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all
+  148 keys used by the menu code resolve in en/es/de. German menu strings
+  confirmed in the built client bundle.
+
+**German UI language: settings landing page translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 76 new keys (1072 → 1148,
+  identical key set in all three). Covers the settings shell, the online-orders
+  and notifications cards, the whole restaurant form (logo, loyalty, referral,
+  website pricing, online minimum, discount cap, UPI) and the branch form
+  (address, tax regime and mode).
+- `apps/web/app/(dashboard)/settings/page.tsx` — every label through `t()`.
+- The website-price preview was a template literal computing one sentence; it
+  now computes the number first and renders one `set.rest.pricePreview` string,
+  so German word order and the currency placement stay correct.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 75
+  keys used by the settings page resolve in en/es/de. German settings strings
+  confirmed in the built client bundle. The one remaining literal is the UPI
+  placeholder `yourshop@okbank`, which is an example value, not UI copy.
+- Still English: the other settings sub-pages (payment gateways, verifactu,
+  backup, integrations, staff, roles, security, sync, updates, webhooks,
+  api-keys, audit-log, buzzers, customer-screen), inventory (767 strings),
+  accounting, team, reports, marketing, delivery and docs.
 - Still English: inventory (767 strings), settings (471), accounting, team,
   reports, marketing, delivery, docs and the remaining sub-pages.
 - Still English: inventory, settings, accounting, team, reports, marketing,
