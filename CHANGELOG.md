@@ -252,6 +252,33 @@ record starts here.
 - Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 83
   keys used by the customers code resolve in en/es/de. German customers strings
   confirmed in the built client bundle.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 83
+  keys used by the customers code resolve in en/es/de. German customers strings
+  confirmed in the built client bundle.
+
+**German UI language: menu (items, categories, options, stock tracking) translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 156 new keys (916 → 1072,
+  identical key set in all three; net +156 includes removing two keys that were
+  replaced by cleaner ones). Covers the menu list and its table, the category
+  and item dialogs, bulk pricing, combo components, the option-group editor
+  with all its validation messages, and the stock-tracking section.
+- `app/(dashboard)/menu/page.tsx`, `components/menu/*` — every label through
+  `t()`. `MODES` in `stock-tracking-section.tsx` and `CHOOSE_LABEL` in
+  `item-options-editor.tsx` became key maps.
+- `item-options-editor.tsx` — `problemWithDrafts` is a pure function outside a
+  component, so it now takes the translate function as a second argument and
+  returns localised validation text. Both call sites (`add-item-dialog`,
+  `edit-item-dialog`) pass `t`.
+- Option presets ("Size", "Extras", "Extra cheese") are now built inside the
+  component so the pre-filled names are translated, not hardcoded English.
+- Fixed a real `tsc` error: `ComboComponentsDialog` called `t()` without a
+  `useI18n()` in its own scope (the hook was only in the inner row editor).
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all
+  148 keys used by the menu code resolve in en/es/de. German menu strings
+  confirmed in the built client bundle.
+- Still English: inventory (767 strings), settings (471), accounting, team,
+  reports, marketing, delivery, docs and the remaining sub-pages.
 - Still English: inventory, settings, accounting, team, reports, marketing,
   delivery, customer display and the remaining sub-pages.
 - Still English: inventory, settings, accounting, team, reports, customers,

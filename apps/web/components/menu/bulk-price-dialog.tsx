@@ -10,9 +10,11 @@ import { StatusNote, useNoteToast } from "@/components/ui/status-note";
 import { ApiError } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import { useBulkPrice, type BulkPriceResult, type MenuCategory } from "@/hooks/use-menu";
+import { useI18n } from "@/lib/i18n/context";
 
 /** Change every dish price by a percentage in one go: positive raises, negative lowers. */
 export function BulkPriceDialog({ branchId, categories }: { branchId: string | null; categories: MenuCategory[] }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [percent, setPercent] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -29,7 +31,8 @@ export function BulkPriceDialog({ branchId, categories }: { branchId: string | n
     preview: previewOnly,
     ...(categoryId ? { categoryId } : {}),
   });
-  const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "Something went wrong");
+  const fail = (e: unknown) =>
+    toast.error(e instanceof ApiError ? e.message : t("menu.bulk.failed"));
   const reset = () => {
     setPreview(null);
     clear();
@@ -49,19 +52,16 @@ export function BulkPriceDialog({ branchId, categories }: { branchId: string | n
     >
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Percent className="h-3.5 w-3.5" />
-        Change all prices
+        {t("menu.bulk.changeAll")}
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Change all prices</DialogTitle>
+          <DialogTitle>{t("menu.bulk.changeAll")}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            Enter a percentage. A positive number raises prices, a negative number lowers them (for example 10 for
-            10% more, −5 for 5% less). Bills already open or paid keep the price they were rung up at.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("menu.bulk.desc")}</p>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="bp-percent">Percentage change</Label>
+            <Label htmlFor="bp-percent">{t("menu.bulk.percentageChange")}</Label>
             <Input
               id="bp-percent"
               type="number"
@@ -74,11 +74,11 @@ export function BulkPriceDialog({ branchId, categories }: { branchId: string | n
                 setPercent(e.target.value);
                 reset();
               }}
-              placeholder="e.g. 10 or -5"
+              placeholder={t("menu.bulk.percentagePlaceholder")}
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="bp-cat">Which dishes</Label>
+            <Label htmlFor="bp-cat">{t("menu.bulk.whichDishes")}</Label>
             <select
               id="bp-cat"
               value={categoryId}
@@ -88,10 +88,10 @@ export function BulkPriceDialog({ branchId, categories }: { branchId: string | n
               }}
               className="h-10 rounded-md border bg-background px-3 text-sm"
             >
-              <option value="">All dishes</option>
+              <option value="">{t("menu.bulk.allDishes")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} only
+                  {t("menu.bulk.onlyCategory", { name: c.name })}
                 </option>
               ))}
             </select>
@@ -106,12 +106,12 @@ export function BulkPriceDialog({ branchId, categories }: { branchId: string | n
               }}
               className="h-4 w-4"
             />
-            Round to whole rupees
+            {t("menu.bulk.roundToWhole")}
           </label>
           {preview && (
             <div className="rounded-lg bg-secondary/40 px-3 py-2 text-sm">
               <p className="font-medium text-foreground">
-                {preview.count} of {preview.total} dishes will change.
+                {t("menu.bulk.willChange", { count: preview.count, total: preview.total })}
               </p>
               <ul className="mt-1 text-xs text-muted-foreground">
                 {preview.sample.map((s) => (
@@ -130,21 +130,21 @@ export function BulkPriceDialog({ branchId, categories }: { branchId: string | n
             disabled={!valid || bulk.isPending}
             onClick={() => bulk.mutate(dto(true), { onSuccess: setPreview, onError: fail })}
           >
-            Preview
+            {t("menu.bulk.preview")}
           </Button>
           <Button
             disabled={!valid || !preview || preview.count === 0 || bulk.isPending}
             onClick={() =>
               bulk.mutate(dto(false), {
                 onSuccess: (r) => {
-                  toast.success(`Updated ${r.count} dishes`);
+                  toast.success(t("menu.bulk.updated", { count: r.count }));
                   setOpen(false);
                 },
                 onError: fail,
               })
             }
           >
-            Apply to {preview?.count ?? 0} dishes
+            {t("menu.bulk.apply", { count: preview?.count ?? 0 })}
           </Button>
         </DialogFooter>
       </DialogContent>
