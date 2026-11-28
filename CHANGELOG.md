@@ -219,6 +219,26 @@ record starts here.
   German orders strings confirmed in the built client bundle.
 - Still English: inventory, settings, accounting, team, reports, customers,
   marketing, delivery, customer display and the remaining sub-pages.
+**German UI language: dashboard translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 71 new keys (759 → 830,
+  identical key set in all three). Covers the greeting and live/offline status,
+  all stat cards and their aria labels, both trend charts and their empty
+  states, the tables/kitchen/recent/channels cards, the pending-orders banner,
+  quick actions and the customize panel.
+- `app/(dashboard)/dashboard/page.tsx`, `components/dashboard/*` — every label
+  through `t()`. Dates and chart axes use the locale tag, so "Last 7 days" and
+  the day labels follow the UI language instead of staying en-IN.
+- `hooks/use-dashboard.ts` — `WIDGET_LABELS` deleted: it had no consumer left
+  once the customize panel read `dash.widget.*` keys. The widget ids stay as
+  the key suffix, so a missing translation falls back to the id rather than to
+  a stale English string.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 60
+  keys used by the dashboard code resolve in en/es/de. German dashboard strings
+  confirmed in the built client bundle.
+- Still English: inventory, settings, accounting, team, reports, customers,
+  marketing, delivery, customer display and the remaining sub-pages.
+
 
 
 

@@ -11,13 +11,8 @@ import {
 } from "recharts";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-
-function formatDayLabel(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-}
-
-// Axis ticks are short (10K); the tooltip carries the exact currency value.
-const compactNumber = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+import { useI18n } from "@/lib/i18n/context";
+import { LOCALE_INTL_TAGS } from "@/lib/i18n/locales";
 
 export function TrendChart({
   title,
@@ -38,6 +33,12 @@ export function TrendChart({
   isLoading: boolean;
   emptyMessage: string;
 }) {
+  const { locale } = useI18n();
+  const localeTag = LOCALE_INTL_TAGS[locale];
+  const formatDayLabel = (dateStr: string) =>
+    new Date(dateStr).toLocaleDateString(localeTag, { day: "numeric", month: "short" });
+  // Axis ticks are short (10K); the tooltip carries the exact currency value.
+  const compactNumber = new Intl.NumberFormat(localeTag, { notation: "compact", maximumFractionDigits: 1 });
   const hasData = data.some((d) => Number(d[valueKey]) > 0);
 
   return (

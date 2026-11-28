@@ -6,9 +6,9 @@ import { Card } from "@/components/ui/card";
 import {
   DEFAULT_DASHBOARD_PREFS,
   TREND_DAY_OPTIONS,
-  WIDGET_LABELS,
   type DashboardPrefs,
 } from "@/hooks/use-dashboard";
+import { useI18n } from "@/lib/i18n/context";
 
 // Reordering uses plain buttons rather than drag and drop: they work with a
 // keyboard, a screen reader and a touch screen, and need no extra library.
@@ -23,6 +23,12 @@ export function CustomizePanel({
   onClose: () => void;
   saving: boolean;
 }) {
+  const { t } = useI18n();
+  const widgetName = (id: string) => {
+    const label = t(`dash.widget.${id}`);
+    // t() falls back to the key itself when a widget has no entry yet.
+    return label === `dash.widget.${id}` ? id : label;
+  };
   const move = (key: "topOrder" | "cardOrder", id: string, by: -1 | 1) => {
     const list = [...prefs[key]];
     const i = list.indexOf(id);
@@ -46,8 +52,8 @@ export function CustomizePanel({
           return (
             <li key={id} className="flex items-center justify-between gap-2 px-3 py-1.5">
               <span className={hidden ? "text-sm text-muted-foreground line-through" : "text-sm text-foreground"}>
-                {WIDGET_LABELS[id] ?? id}
-                {hidden && <span className="ml-2 text-xs no-underline">(hidden)</span>}
+                {widgetName(id)}
+                {hidden && <span className="ml-2 text-xs no-underline">{t("dash.hidden")}</span>}
               </span>
               <span className="flex items-center gap-0.5">
                 <Button
@@ -55,7 +61,7 @@ export function CustomizePanel({
                   size="icon"
                   className="h-8 w-8"
                   disabled={i === 0}
-                  aria-label={`Move ${WIDGET_LABELS[id]} up`}
+                  aria-label={t("dash.moveUp", { name: widgetName(id) })}
                   onClick={() => move(key, id, -1)}
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -65,7 +71,7 @@ export function CustomizePanel({
                   size="icon"
                   className="h-8 w-8"
                   disabled={i === all.length - 1}
-                  aria-label={`Move ${WIDGET_LABELS[id]} down`}
+                  aria-label={t("dash.moveDown", { name: widgetName(id) })}
                   onClick={() => move(key, id, 1)}
                 >
                   <ArrowDown className="h-4 w-4" />
@@ -75,7 +81,11 @@ export function CustomizePanel({
                   size="icon"
                   className="h-8 w-8"
                   aria-pressed={hidden}
-                  aria-label={hidden ? `Show ${WIDGET_LABELS[id]}` : `Hide ${WIDGET_LABELS[id]}`}
+                  aria-label={
+                    hidden
+                      ? t("dash.showWidget", { name: widgetName(id) })
+                      : t("dash.hideWidget", { name: widgetName(id) })
+                  }
                   onClick={() => toggle(id)}
                 >
                   {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -89,29 +99,29 @@ export function CustomizePanel({
   );
 
   return (
-    <Card className="flex flex-col gap-4 p-5" role="region" aria-label="Customize dashboard">
+    <Card className="flex flex-col gap-4 p-5" role="region" aria-label={t("dash.customizeAria")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[18px] font-medium text-foreground">Customize your dashboard</h2>
+        <h2 className="text-[18px] font-medium text-foreground">{t("dash.customizeTitle")}</h2>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => onChange(DEFAULT_DASHBOARD_PREFS)}>
             <RotateCcw className="h-3.5 w-3.5" />
-            Restore default
+            {t("dash.restoreDefault")}
           </Button>
           <Button size="sm" onClick={onClose}>
-            Done
+            {t("pos.done")}
           </Button>
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        This only changes what you see and in what order. The numbers always come from your records.
-        {saving ? " Saving…" : " Saved automatically for your account."}
+        {t("dash.customizeHint")}
+        {saving ? t("dash.saving") : ` ${t("dash.savedAutomatically")}`}
       </p>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {group("Main sections", "topOrder")}
-        {group("Cards", "cardOrder")}
+        {group(t("dash.mainSections"), "topOrder")}
+        {group(t("dash.cards"), "cardOrder")}
       </div>
       <label className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-        Chart period
+        {t("dash.chartPeriod")}
         <select
           value={prefs.trendDays}
           onChange={(e) => onChange({ ...prefs, trendDays: Number(e.target.value) })}
@@ -119,7 +129,7 @@ export function CustomizePanel({
         >
           {TREND_DAY_OPTIONS.map((d) => (
             <option key={d} value={d}>
-              Last {d} days
+              {t("dash.lastDays", { days: d })}
             </option>
           ))}
         </select>
