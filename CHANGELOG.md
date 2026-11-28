@@ -370,6 +370,30 @@ record starts here.
   suppliers, purchase orders, shopping list, stock take, areas, stock report,
   movements) — roughly 460 strings — plus settings sub-pages, accounting, team,
   reports, marketing, delivery and docs.
+- Still English: the other inventory screens (journal list/detail, stock journal
+  voucher, recipes, production, procurement, transfers, yield analysis,
+  suppliers, purchase orders, shopping list, stock take, areas, stock report,
+  movements) — roughly 460 strings — plus settings sub-pages, accounting, team,
+  reports, marketing, delivery and docs.
+
+**German UI language: reservations and reports translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 26 new keys (1327 → 1353,
+  identical key set in all three). Reservations: title, channel filters, guest
+  count, accept/reject, the six status names and the empty state. Reports:
+  title, subtitle, date labels, print, the "from to" range line, load error and
+  empty state.
+- `app/(dashboard)/reservations/page.tsx` — `STATUS_FLOW` keeps the enum order
+  while a new `STATUS_KEY` map supplies the translated names, so the dropdown
+  still advances through the real statuses. The booking time now formats with
+  the UI locale instead of the browser default.
+- `app/(dashboard)/reports/page.tsx` — labels translated. Report titles and
+  column headings come from the API catalog and are not in this change.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 27
+  keys used by these two pages resolve in en/es/de. German strings confirmed in
+  the built client bundle.
+- Still English: team/payroll, accounting, marketing, docs, the remaining
+  inventory screens and settings sub-pages.
 - Still English: the other settings sub-pages (payment gateways, verifactu,
   backup, integrations, staff, roles, security, sync, updates, webhooks,
   api-keys, audit-log, buzzers, customer-screen), inventory (767 strings),
