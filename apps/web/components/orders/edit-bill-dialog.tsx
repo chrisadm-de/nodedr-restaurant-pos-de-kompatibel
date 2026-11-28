@@ -90,7 +90,7 @@ export function EditBillDialog({
         </DialogHeader>
 
         {isError ? (
-          <QueryError error={loadError} what="this bill" onRetry={() => void refetch()} retrying={isFetching} />
+          <QueryError error={loadError} what="what.thisBill" onRetry={() => void refetch()} retrying={isFetching} />
         ) : isLoading || !order ? (
           <Skeleton className="h-40 rounded-lg" />
         ) : !editable ? (

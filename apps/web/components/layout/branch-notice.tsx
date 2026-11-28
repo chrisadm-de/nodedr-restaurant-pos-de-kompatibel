@@ -9,7 +9,7 @@ import { useBranch } from "@/hooks/use-branch";
 export function BranchNotice() {
   const { state, error, retry, retrying } = useBranch();
   if (state === "error") {
-    return <QueryError error={error} what="your branches" onRetry={retry} retrying={retrying} />;
+    return <QueryError error={error} what="what.yourBranches" onRetry={retry} retrying={retrying} />;
   }
   if (state === "empty") {
     return (

@@ -110,6 +110,45 @@ record starts here.
   the built client bundle; no browser could be driven to click it (localhost
   navigation is blocked by policy on this host).
 
+**German UI language: kitchen display (KDS) fully translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 114 new keys (110 → 224,
+  identical key set in all three). Covers the KDS screen, ticket actions, reject
+  and decline dialogs with their reason presets, priority/print/buzzer actions,
+  live-status and sound toggles, the performance widget, order-type names and
+  the shared query-error wording.
+- `apps/web/components/kds/*` — all four components plus the KDS page now read
+  every label through `t()`. Status column headings, next-step button labels and
+  the reject reasons are key maps instead of English literals, so a single
+  dictionary entry changes the wording.
+- `apps/web/lib/i18n/locales.ts` — `LOCALE_INTL_TAGS` maps a locale to its
+  BCP-47 tag, so `Intl` formatting (the "tickets from HH:MM" timestamp) follows
+  the UI language instead of the browser default.
+- `apps/web/components/ui/query-error.tsx` — `QueryError` now takes an i18n key
+  and translates it itself, and `describeLoadError` takes the translate
+  function. This kept the change to 14 call sites down to a one-token swap per
+  site (no hook had to be threaded into any of them).
+- `apps/web/components/orders/reason-dialog.tsx`,
+  `apps/web/components/contact-details-dialog.tsx` — the two dialogs the KDS
+  opens are translated too, so no English leaks through a modal. `ReasonDialog`
+  now defaults `keepLabel` from the dictionary instead of an English literal.
+- German case correctness: the query-error frames are written twice on purpose
+  (`Der Server konnte {what} nicht laden` / `Ihre Rolle darf {what} nicht
+  sehen`), and the `what.*` nouns are accusative (`diese Bestellung`, `diesen
+  Kunden`, `den Sync-Status`), because German needs a different case than the
+  English "loading {what}" frame.
+- `fr.json` deliberately untouched: it is 39/224 keys (was 39/110 before this
+  change) and already falls back to English. French was incomplete before this
+  work and adding half-translated KDS keys would not have made it usable.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76. The
+  German KDS strings ("Küchendisplay", "Alle Stationen", "In Zubereitung",
+  "Als fertig markieren", "Nicht vorrätig") were confirmed present in the built
+  client bundle.
+- Still English: the rest of the backoffice (POS, orders list, tables, inventory,
+  settings, accounting, team). Roughly 1,900 strings across ~176 files remain;
+  the shared `QueryError` and `ReasonDialog` are done, so those screens only need
+  their own literals extracted.
+
 ## Unchanged from upstream
 
 - `LICENSE` — the AGPL-3.0 text is byte-identical to the canonical version from

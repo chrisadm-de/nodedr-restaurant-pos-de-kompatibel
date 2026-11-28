@@ -67,7 +67,7 @@ export default function SyncSettingsPage() {
         </div>
 
         {isError ? (
-          <QueryError error={error} what="sync status" onRetry={() => void refetch()} retrying={isFetching} />
+          <QueryError error={error} what="what.syncStatus" onRetry={() => void refetch()} retrying={isFetching} />
         ) : isLoading || !data ? (
           <Skeleton className="h-24 w-full" />
         ) : data.role === "server" ? (

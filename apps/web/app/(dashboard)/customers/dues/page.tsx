@@ -106,7 +106,7 @@ export default function CustomerDuesPage() {
       </div>
 
       {isError ? (
-        <QueryError error={error} what="customer dues" retrying={isFetching} onRetry={() => void refetch()} />
+        <QueryError error={error} what="what.customerDues" retrying={isFetching} onRetry={() => void refetch()} />
       ) : isLoading ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: 4 }).map((_, i) => (

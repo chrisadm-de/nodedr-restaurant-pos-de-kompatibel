@@ -642,7 +642,7 @@ export function CheckoutPanel({
       {billQuery.isError && !bill ? (
         <QueryError
           error={billQuery.error}
-          what="the bill"
+          what="what.thisBill"
           onRetry={() => void billQuery.refetch()}
           retrying={billQuery.isFetching}
         />

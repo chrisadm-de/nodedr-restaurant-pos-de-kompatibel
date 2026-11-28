@@ -113,7 +113,7 @@ export default function TablesPage() {
       ) : floorsQuery.isError && !floors ? (
         <QueryError
           error={floorsQuery.error}
-          what="the tables"
+          what="what.theTables"
           onRetry={() => void floorsQuery.refetch()}
           retrying={floorsQuery.isFetching}
         />

@@ -52,7 +52,7 @@ export function PosTablePicker({
   const activeFloor = floors.find((f) => f.id === (activeFloorId ?? floors[0]?.id));
 
   if (error && floors.length === 0) {
-    return <QueryError error={error} what="the tables" onRetry={() => onRetry?.()} retrying={retrying} />;
+    return <QueryError error={error} what="what.theTables" onRetry={() => onRetry?.()} retrying={retrying} />;
   }
   if (isLoading && floors.length === 0) {
     return (

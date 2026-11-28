@@ -27,7 +27,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const [isEditing, setIsEditing] = useState(false);
 
   if (isError) {
-    return <QueryError error={error} what="this customer" onRetry={() => void refetch()} retrying={isFetching} />;
+    return <QueryError error={error} what="what.thisCustomer" onRetry={() => void refetch()} retrying={isFetching} />;
   }
   if (isLoading || !customer) {
     return <Skeleton className="h-96 rounded-2xl" />;

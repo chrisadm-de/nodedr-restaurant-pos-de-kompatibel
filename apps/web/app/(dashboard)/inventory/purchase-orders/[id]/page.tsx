@@ -36,7 +36,7 @@ export default function PurchaseOrderDetailPage({ params }: { params: Promise<{ 
   const [making, setMaking] = useState(false);
 
   if (isError) {
-    return <QueryError error={error} what="this purchase order" onRetry={() => void refetch()} retrying={isFetching} />;
+    return <QueryError error={error} what="what.thisPurchaseOrder" onRetry={() => void refetch()} retrying={isFetching} />;
   }
   if (isLoading || !po) {
     return <Skeleton className="h-96 rounded-2xl" />;

@@ -57,7 +57,7 @@ export default function SettingsPage() {
       <SettingsTabs />
 
       {isError ? (
-        <QueryError error={error} what="the settings" onRetry={() => void refetch()} retrying={isFetching} />
+        <QueryError error={error} what="what.theSettings" onRetry={() => void refetch()} retrying={isFetching} />
       ) : isLoading || !data ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Skeleton className="h-72 rounded-xl" />

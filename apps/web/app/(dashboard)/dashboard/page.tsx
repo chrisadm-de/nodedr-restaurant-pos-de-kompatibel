@@ -210,7 +210,7 @@ export default function DashboardPage() {
 
       <div {...slot("top", "kpis")}>
       {isError ? (
-        <QueryError error={error} what="the dashboard" onRetry={() => void refetch()} retrying={isFetching} />
+        <QueryError error={error} what="what.theDashboard" onRetry={() => void refetch()} retrying={isFetching} />
       ) : isLoading || !data ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 [&>a:last-child:nth-child(odd)]:col-span-2 xl:[&>a:last-child:nth-child(odd)]:col-span-1">
           {Array.from({ length: 4 }).map((_, i) => (

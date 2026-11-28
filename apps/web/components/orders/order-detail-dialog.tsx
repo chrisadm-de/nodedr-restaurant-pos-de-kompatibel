@@ -77,7 +77,7 @@ export function OrderDetailDialog({
         <StatusNote note={note} onClear={clearNote} />
 
         {isError ? (
-          <QueryError error={error} what="this order" onRetry={() => void refetch()} retrying={isFetching} />
+          <QueryError error={error} what="what.thisOrder" onRetry={() => void refetch()} retrying={isFetching} />
         ) : isLoading || !order ? (
           <div className="flex flex-col gap-2">
             {Array.from({ length: 4 }).map((_, i) => (
