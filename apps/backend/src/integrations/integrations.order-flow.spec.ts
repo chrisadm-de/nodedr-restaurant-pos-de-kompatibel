@@ -163,7 +163,8 @@ function build(opts: { zones?: boolean } = {}) {
     { emitForBranch: jest.fn() } as never,
     {} as never,
     {} as never,
-    {} as never,
+    {} as never, // fiskaltrust-de
+    {} as never, // referrals
   );
   const service = new IntegrationsService(
     prisma,
