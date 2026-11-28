@@ -236,6 +236,24 @@ record starts here.
 - Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 60
   keys used by the dashboard code resolve in en/es/de. German dashboard strings
   confirmed in the built client bundle.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 60
+  keys used by the dashboard code resolve in en/es/de. German dashboard strings
+  confirmed in the built client bundle.
+
+**German UI language: customers translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 86 new keys (830 → 916,
+  identical key set in all three). Covers the customers list, the add and edit
+  dialogs, the pay-due dialog, the rewards card (including the four reward-reason
+  labels) and the whole delivery-addresses card with its address dialog.
+- `app/(dashboard)/customers/page.tsx`, `components/customers/*` — every label
+  through `t()`. `REASON` in `rewards-card.tsx` became `REASON_KEY`; it was only
+  read inside that file.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 83
+  keys used by the customers code resolve in en/es/de. German customers strings
+  confirmed in the built client bundle.
+- Still English: inventory, settings, accounting, team, reports, marketing,
+  delivery, customer display and the remaining sub-pages.
 - Still English: inventory, settings, accounting, team, reports, customers,
   marketing, delivery, customer display and the remaining sub-pages.
 
