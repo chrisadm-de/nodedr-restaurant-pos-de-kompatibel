@@ -39,15 +39,16 @@ import { QRCodeSVG } from "qrcode.react";
 import { canPrintOnDevice } from "@/lib/device-print";
 import { openKotPrint, openReceiptPrint } from "@/lib/print";
 import { round2 } from "@/lib/pricing-preview";
+import { useI18n } from "@/lib/i18n/context";
 
 const METHODS: PaymentMethodDto[] = ["CASH", "CARD", "UPI", "OTHER"];
 
-const KITCHEN_LABEL: Record<string, string> = {
-  NEW: "Waiting for the kitchen",
-  ACCEPTED: "Kitchen accepted",
-  PREPARING: "Being prepared",
-  READY: "Ready to serve",
-  SERVED: "Served",
+const KITCHEN_LABEL_KEY: Record<string, string> = {
+  NEW: "pos.kitchenStatus.waiting",
+  ACCEPTED: "pos.kitchenStatus.accepted",
+  PREPARING: "pos.kitchenStatus.preparing",
+  READY: "pos.kitchenStatus.ready",
+  SERVED: "pos.kitchenStatus.served",
 };
 
 /** Re-evaluates a value after the user has stopped changing it for `ms`. */
@@ -71,6 +72,7 @@ export function CheckoutPanel({
   initialCustomer?: Customer | null;
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   // The order passed in is a snapshot from when it was sent; the live copy
   // carries edits (removed lines, new totals), payments already taken, the
   // kitchen's progress, and a cancel/pay by someone else.
@@ -114,8 +116,8 @@ export function CheckoutPanel({
   const printKot = usePrintKot(branchId);
   const onPrinted = (r: PrintJobResult) =>
     r.unsupportedChars?.length
-      ? toast.warning(`Sent, but ${r.unsupportedChars.join(" ")} cannot be printed by this printer's code page. Use browser print for the full text.`)
-      : toast.success("Sent to the thermal printer");
+      ? toast.warning(t("pos.unsupportedChars", { chars: r.unsupportedChars.join(" ") }))
+      : toast.success(t("pos.sentToThermal"));
   // First print sends only tickets not yet printed. If they already went out
   // (e.g. a double tap or retry) the server refuses to print a duplicate and we
   // offer an explicit, REPRINT-stamped copy instead.
@@ -125,16 +127,16 @@ export function CheckoutPanel({
       {
         onSuccess: (r) => {
           onPrinted(r);
-          if (reprint) toast.success("Reprint sent — marked REPRINT on paper");
+          if (reprint) toast.success(t("pos.reprintSent"));
         },
         onError: (err) => {
           if (err instanceof ApiError && err.code === "ALREADY_PRINTED") {
-            toast.info("The kitchen ticket was already printed", {
-              action: { label: "Print a REPRINT", onClick: () => printKotNow(true) },
+            toast.info(t("pos.kotAlreadyPrinted"), {
+              action: { label: t("pos.printReprint"), onClick: () => printKotNow(true) },
             });
             return;
           }
-          toast.error(err instanceof Error ? err.message : "Could not print to the kitchen printer");
+          toast.error(err instanceof Error ? err.message : t("pos.couldNotPrintKot"));
         },
       },
     );
@@ -181,7 +183,7 @@ export function CheckoutPanel({
       await api.post(`/orders/${order.id}/bill-preview?branchId=${branchId}`, { couponCode: code });
       setAppliedCoupon(code);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not apply coupon");
+      toast.error(err instanceof ApiError ? err.message : t("pos.couldNotApplyCoupon"));
     }
   };
 
@@ -198,14 +200,14 @@ export function CheckoutPanel({
     try {
       const card = await lookupGiftCard(branchId, giftCardCode);
       if (!card) {
-        toast.error("No gift card found with that code");
+        toast.error(t("pos.giftCardNotFound"));
         setGiftCardBalance(null);
         return;
       }
       setGiftCardBalance(Number(card.balance));
     } catch {
       setGiftCardBalance(null);
-      toast.error("Could not check the gift card. Check the connection and try again.");
+      toast.error(t("pos.giftCardCheckFailed"));
     } finally {
       setCheckingGiftCard(false);
     }
@@ -278,15 +280,18 @@ export function CheckoutPanel({
             setCompleted(result);
             publishDisplay({ kind: "paid", total: Number(result.totalAmount), method });
             playPaymentReceived(formatCurrency(result.totalAmount));
-            toast.success("Payment recorded");
+            toast.success(t("pos.paymentRecorded"));
           } else {
             toast.success(
-              `Part payment of ${formatCurrency(result.settlement.amountPaid)} recorded — ${formatCurrency(result.settlement.balanceDue)} still due`,
+              t("pos.partPaymentRecorded", {
+                paid: formatCurrency(result.settlement.amountPaid),
+                due: formatCurrency(result.settlement.balanceDue),
+              }),
             );
           }
         },
         onError: (err) =>
-          toast.error(err instanceof ApiError ? err.message : "Checkout failed"),
+          toast.error(err instanceof ApiError ? err.message : t("pos.checkoutFailed")),
       },
     );
   };
@@ -298,7 +303,7 @@ export function CheckoutPanel({
       {
         onSuccess: onPrinted,
         onError: (err) =>
-          toast.error(err instanceof Error ? err.message : "Could not print to the thermal printer"),
+          toast.error(err instanceof Error ? err.message : t("pos.couldNotPrintThermal")),
       },
     );
 
@@ -309,19 +314,19 @@ export function CheckoutPanel({
         <StatusNote note={note} onClear={clearNote} className="w-full text-left" />
         <CheckCircle2 className="h-10 w-10 text-success" />
         <p className="text-lg font-semibold text-foreground">
-          Order #{order.orderNumber} paid
+          {t("pos.orderPaid", { number: order.orderNumber })}
         </p>
         <p className="text-2xl font-semibold tabular-nums text-foreground">
           {formatCurrency(completed.totalAmount)}
         </p>
         {settlement.changeDue > 0 && (
           <p className="rounded-lg bg-success/10 px-4 py-2 text-lg font-semibold tabular-nums text-success">
-            Change due {formatCurrency(settlement.changeDue)}
+            {t("pos.changeDue", { amount: formatCurrency(settlement.changeDue) })}
           </p>
         )}
         {Number(completed.loyaltyDiscountAmount) > 0 && (
           <p className="text-xs text-muted-foreground">
-            {completed.loyaltyPointsRedeemed} points redeemed
+            {t("pos.pointsRedeemed", { count: completed.loyaltyPointsRedeemed })}
           </p>
         )}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -330,7 +335,7 @@ export function CheckoutPanel({
             className="h-11"
             onClick={() => branchId && openReceiptPrint(completed.id, branchId)}
           >
-            {phone ? "Print / Save PDF" : "Print receipt (browser)"}
+            {phone ? t("pos.printSavePdf") : t("pos.printReceiptBrowser")}
           </Button>
           <Button
             variant="outline"
@@ -340,17 +345,23 @@ export function CheckoutPanel({
               printUsb.mutate({ orderId: completed.id, drawer: completed.payments?.some((p) => p.method === "CASH") }, {
                 onSuccess: onPrinted,
                 onError: (err) =>
-                  toast.error(err instanceof Error ? err.message : "Could not print to the thermal printer"),
+                  toast.error(err instanceof Error ? err.message : t("pos.couldNotPrintThermal")),
               })
             }
           >
-            {printUsb.isPending ? "Printing…" : phone ? "Bluetooth receipt" : "Thermal receipt"}
+            {printUsb.isPending
+              ? t("pos.printing")
+              : phone
+                ? t("pos.bluetoothReceipt")
+                : t("pos.thermalReceipt")}
           </Button>
           <Button variant="outline" className="h-11" onClick={() => setShareOrderId(completed.id)}>
             <QrCode className="h-4 w-4" />
-            Share receipt (QR)
+            {t("pos.shareReceiptQr")}
           </Button>
-          <Button className="h-11" onClick={onDone}>New order</Button>
+          <Button className="h-11" onClick={onDone}>
+            {t("pos.newOrder")}
+          </Button>
         </div>
         <BillShareDialog
           orderId={shareOrderId ?? ""}
@@ -369,21 +380,23 @@ export function CheckoutPanel({
       <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
         <StatusNote note={note} onClear={clearNote} className="w-full text-left" />
         <p className="text-sm font-medium text-foreground">
-          Order #{order.orderNumber} was {order.status === "CANCELLED" ? "cancelled" : "already paid"}
+          {order.status === "CANCELLED"
+            ? t("pos.wasCancelled", { number: order.orderNumber })
+            : t("pos.wasAlreadyPaid", { number: order.orderNumber })}
         </p>
         <p className="text-xs text-muted-foreground">
-          {order.status === "CANCELLED"
-            ? "The kitchen tickets were withdrawn and the table is free again. The order stays in History."
-            : "Nothing more to do here."}
+          {order.status === "CANCELLED" ? t("pos.cancelledHint") : t("pos.paidHint")}
         </p>
-        <Button className="h-11" onClick={onDone}>Done</Button>
+        <Button className="h-11" onClick={onDone}>
+          {t("pos.done")}
+        </Button>
       </div>
     );
   }
 
   const kitchen = live ? kitchenProgress(live.kots.map((k) => k.status)) : null;
   const paidSoFar = live?.payments ?? [];
-  const partialLabel = `Record partial payment · ${formatCurrency(plan.applied)}`;
+  const partialLabel = t("pos.recordPartialPayment", { amount: formatCurrency(plan.applied) });
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto">
@@ -393,7 +406,7 @@ export function CheckoutPanel({
           {canEditRole && !locked && (
             <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" />
-              Edit bill
+              {t("pos.editBill")}
             </Button>
           )}
           {canCancelRole && !locked && (
@@ -404,7 +417,7 @@ export function CheckoutPanel({
               className="text-destructive hover:text-destructive"
               onClick={() => setCancelOpen(true)}
             >
-              Cancel order
+              {t("pos.cancelOrder")}
             </Button>
           )}
         </div>
@@ -421,11 +434,13 @@ export function CheckoutPanel({
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">Order #{order.orderNumber} sent to kitchen</p>
+            <p className="text-sm text-muted-foreground">
+              {t("pos.orderSentToKitchen", { number: order.orderNumber })}
+            </p>
             {kitchen && (
               <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
                 <ChefHat className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-                {KITCHEN_LABEL[kitchen]}
+                {t(KITCHEN_LABEL_KEY[kitchen])}
               </p>
             )}
           </div>
@@ -438,7 +453,7 @@ export function CheckoutPanel({
             onClick={() => branchId && openKotPrint(order.id, branchId)}
           >
             <Printer className="h-4 w-4" />
-            {phone ? "KOT / PDF" : "KOT (browser)"}
+            {phone ? t("pos.kotPdf") : t("pos.kotBrowser")}
           </Button>
           <Button
             type="button"
@@ -449,20 +464,24 @@ export function CheckoutPanel({
             onClick={() => printKotNow(false)}
           >
             <Printer className="h-4 w-4" />
-            {printKot.isPending ? "Printing…" : phone ? "KOT (Bluetooth)" : "KOT (thermal)"}
+            {printKot.isPending
+              ? t("pos.printing")
+              : phone
+                ? t("pos.kotBluetooth")
+                : t("pos.kotThermal")}
           </Button>
           </div>
         </div>
         {!locked && (
           <p className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-            No need to pay right now — use the buttons at the top to go back, and bill this one later from here or the Tables page.
+            {t("pos.noNeedToPayNow")}
           </p>
         )}
       </div>
 
       {paidSoFar.length > 0 && (
         <div className="rounded-xl border border-border px-3 py-2">
-          <p className="text-xs font-medium text-muted-foreground">Payments so far</p>
+          <p className="text-xs font-medium text-muted-foreground">{t("pos.paymentsSoFar")}</p>
           <ul className="mt-1 flex flex-col gap-0.5 text-sm">
             {paidSoFar.map((p) => (
               <li key={p.id} className="flex justify-between tabular-nums">
@@ -472,7 +491,7 @@ export function CheckoutPanel({
             ))}
           </ul>
           <p className="mt-1 text-xs text-muted-foreground">
-            Discount, tip and points are locked until this bill is settled.
+            {t("pos.lockedUntilSettled")}
           </p>
         </div>
       )}
@@ -482,8 +501,8 @@ export function CheckoutPanel({
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="discount">Discount</Label>
-            <div role="group" aria-label="Discount type" className="flex overflow-hidden rounded-lg border border-border text-xs">
+            <Label htmlFor="discount">{t("pos.discount")}</Label>
+            <div role="group" aria-label={t("pos.discountType")} className="flex overflow-hidden rounded-lg border border-border text-xs">
               {(["PERCENT", "FLAT"] as const).map((m) => (
                 <button
                   key={m}
@@ -499,7 +518,7 @@ export function CheckoutPanel({
                     discountMode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary",
                   )}
                 >
-                  {m === "PERCENT" ? "%" : "Amount"}
+                  {m === "PERCENT" ? "%" : t("pos.amount")}
                 </button>
               ))}
             </div>
@@ -516,7 +535,11 @@ export function CheckoutPanel({
             onChange={(e) => setDiscountValue(e.target.value)}
           />
           {canDiscount && !locked && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Discount presets">
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={t("pos.discountPresets")}
+            >
               {(discountMode === "PERCENT" ? [5, 10, 15, 20] : [10, 20, 50, 100]).map((v) => (
                 <button
                   key={v}
@@ -530,12 +553,12 @@ export function CheckoutPanel({
             </div>
           )}
           {!canDiscount && (
-            <p className="text-[11px] text-muted-foreground">Your role cannot apply discounts.</p>
+            <p className="text-[11px] text-muted-foreground">{t("pos.roleCannotDiscount")}</p>
           )}
           {canDiscount && !locked && Number(discountValue) > 0 && (
             <Input
-              aria-label="Discount reason"
-              placeholder="Reason for discount"
+              aria-label={t("pos.discountReason")}
+              placeholder={t("pos.reasonForDiscount")}
               maxLength={200}
               className="h-9 text-sm"
               value={discountReason}
@@ -544,7 +567,7 @@ export function CheckoutPanel({
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="tip">Tip</Label>
+          <Label htmlFor="tip">{t("pos.tip")}</Label>
           <Input
             id="tip"
             type="number"
@@ -560,7 +583,7 @@ export function CheckoutPanel({
       {customer && customer.loyaltyPoints > 0 && !locked && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="points">Redeem loyalty points</Label>
+            <Label htmlFor="points">{t("pos.redeemPoints")}</Label>
             <button
               type="button"
               className="text-xs font-medium text-primary hover:underline"
@@ -568,7 +591,7 @@ export function CheckoutPanel({
                 setPointsToRedeem(String(Math.min(customer.loyaltyPoints, Math.floor(bill?.totalDue ?? 0))))
               }
             >
-              Max ({customer.loyaltyPoints} available)
+              {t("pos.max", { count: customer.loyaltyPoints })}
             </button>
           </div>
           <Input
@@ -585,14 +608,14 @@ export function CheckoutPanel({
 
       {canDiscount && !locked && (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="coupon">Coupon code (optional)</Label>
+          <Label htmlFor="coupon">{t("pos.couponOptional")}</Label>
           <div className="flex gap-2">
             <Input
               id="coupon"
               className="h-11"
               value={couponInput}
               onChange={(e) => setCouponInput(e.target.value)}
-              placeholder="e.g. SAVE10"
+              placeholder={t("pos.couponPlaceholder")}
             />
             <Button
               type="button"
@@ -601,7 +624,7 @@ export function CheckoutPanel({
               disabled={!couponInput.trim() && !appliedCoupon}
               onClick={applyCoupon}
             >
-              Apply
+              {t("pos.apply")}
             </Button>
           </div>
         </div>
@@ -609,7 +632,7 @@ export function CheckoutPanel({
 
       {!locked && (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="gift-card">Gift card code (optional)</Label>
+          <Label htmlFor="gift-card">{t("pos.giftCardOptional")}</Label>
           <div className="flex gap-2">
             <Input
               id="gift-card"
@@ -619,7 +642,7 @@ export function CheckoutPanel({
                 setGiftCardCode(e.target.value);
                 setGiftCardBalance(null);
               }}
-              placeholder="e.g. 8A7B629E8EEA"
+              placeholder={t("pos.giftCardPlaceholder")}
             />
             <Button
               type="button"
@@ -628,12 +651,15 @@ export function CheckoutPanel({
               disabled={!giftCardCode || checkingGiftCard}
               onClick={checkGiftCard}
             >
-              {checkingGiftCard ? "…" : "Check"}
+              {checkingGiftCard ? "…" : t("pos.check")}
             </Button>
           </div>
           {giftCardBalance !== null && (
             <p className="text-xs text-success">
-              Balance {formatCurrency(giftCardBalance)} — applying {formatCurrency(giftCardApplied)}
+              {t("pos.balanceApplying", {
+                balance: formatCurrency(giftCardBalance),
+                applied: formatCurrency(giftCardApplied),
+              })}
             </p>
           )}
         </div>
@@ -650,14 +676,16 @@ export function CheckoutPanel({
         <>
           {remainingDue > 0 && (
             <div className="flex flex-col gap-2">
-              <Label>Payment method</Label>
+              <Label>{t("pos.paymentMethod")}</Label>
               <PaymentMethodButtons methods={METHODS} value={method} onChange={setMethod} />
             </div>
           )}
 
           {remainingDue > 0 && (
             <div className="flex flex-col gap-2">
-              <Label htmlFor="amount">{method === "CASH" ? "Cash received" : "Amount to pay now"}</Label>
+              <Label htmlFor="amount">
+                {method === "CASH" ? t("pos.cashReceived") : t("pos.amountToPayNow")}
+              </Label>
               <Input
                 id="amount"
                 type="number"
@@ -671,17 +699,20 @@ export function CheckoutPanel({
               />
               {plan.valid && plan.change > 0 && (
                 <p className="rounded-lg bg-success/10 px-3 py-2 text-base font-semibold tabular-nums text-success" role="status">
-                  Change due {formatCurrency(plan.change)}
+                  {t("pos.changeDue", { amount: formatCurrency(plan.change) })}
                 </p>
               )}
               {plan.valid && plan.partial && (
                 <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning" role="status">
-                  Part payment — {formatCurrency(plan.balanceAfter)} will stay due and the table stays open.
+                  {t("pos.partPaymentWarning", { amount: formatCurrency(plan.balanceAfter) })}
                 </p>
               )}
               {plan.clamped && (
                 <p className="text-xs text-muted-foreground" role="status">
-                  {method} can only pay the balance ({formatCurrency(remainingDue)}); only that will be charged.
+                  {t("pos.methodOnlyPaysBalance", {
+                    method,
+                    amount: formatCurrency(remainingDue),
+                  })}
                 </p>
               )}
             </div>
@@ -693,13 +724,17 @@ export function CheckoutPanel({
                 <>
                   <QRCodeSVG value={upiUri} size={176} level="M" marginSize={1} />
                   <p className="text-xs font-medium text-[#17251d]">
-                    Scan with any UPI app · {formatCurrency(upiAmount)} pre-filled
+                    {t("pos.scanAnyUpi", { amount: formatCurrency(upiAmount) })}
                   </p>
-                  <p className="text-[11px] text-neutral-500">Also shown on the customer display</p>
+                  <p className="text-[11px] text-neutral-500">{t("pos.alsoOnCustomerDisplay")}</p>
                 </>
               ) : (
                 <p className="text-center text-xs text-neutral-600">
-                  No UPI id set yet. <Link href="/settings" className="font-medium underline">Add your UPI id in Settings → Restaurant</Link> to show a payment QR here.
+                  {t("pos.noUpiId")}{" "}
+                  <Link href="/settings" className="font-medium underline">
+                    {t("pos.addUpiInSettings")}
+                  </Link>{" "}
+                  {t("pos.upiQrHint")}
                 </p>
               )}
             </div>
@@ -709,7 +744,7 @@ export function CheckoutPanel({
 
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
             <Label htmlFor="split" className="text-xs text-muted-foreground">
-              Split between
+              {t("pos.splitBetween")}
             </Label>
             <div className="flex items-center gap-2">
               <Input
@@ -720,13 +755,12 @@ export function CheckoutPanel({
                 onChange={(e) => setSplitCount(e.target.value)}
                 className="h-8 w-16 text-center"
               />
-              <span className="text-xs text-muted-foreground">guests</span>
+              <span className="text-xs text-muted-foreground">{t("pos.guests")}</span>
             </div>
           </div>
           {split > 1 && bill && (
             <p className="-mt-2 text-center text-xs text-muted-foreground">
-              {formatCurrency(round2(balance / split))} each — enter each guest&apos;s share as a part
-              payment, or collect separately and complete payment once for the whole table.
+              {t("pos.eachShareHint", { amount: formatCurrency(round2(balance / split)) })}
             </p>
           )}
         </>
@@ -742,10 +776,10 @@ export function CheckoutPanel({
             className="h-11"
             disabled={!bill}
             onClick={printBill}
-            title="Prints the bill for the guest. Nothing is charged and the table stays open."
+            title={t("pos.printBillHint")}
           >
             <Printer className="h-4 w-4" />
-            {phone ? "Print / Save PDF" : "Print bill"}
+            {phone ? t("pos.printSavePdf") : t("pos.printBill")}
           </Button>
           <Button
             type="button"
@@ -753,10 +787,14 @@ export function CheckoutPanel({
             className="h-11"
             disabled={!bill || printUsb.isPending}
             onClick={printBillThermal}
-            title="Prints the bill on the thermal printer. Nothing is charged and the cash drawer stays shut."
+            title={t("pos.printBillThermalHint")}
           >
             <Printer className="h-4 w-4" />
-            {printUsb.isPending ? "Printing…" : phone ? "Print bill (Bluetooth)" : "Print bill (thermal)"}
+            {printUsb.isPending
+              ? t("pos.printing")
+              : phone
+                ? t("pos.printBillBluetooth")
+                : t("pos.printBillThermal")}
           </Button>
         </div>
 
@@ -770,14 +808,14 @@ export function CheckoutPanel({
           onClick={handleCheckout}
         >
           {checkout.isPending
-            ? "Processing…"
+            ? t("pos.processing")
             : plan.partial
               ? partialLabel
               : plan.change > 0
-                ? `Complete payment · change ${formatCurrency(plan.change)}`
+                ? t("pos.completePaymentChange", { amount: formatCurrency(plan.change) })
                 : bill
-                  ? `Complete payment · ${formatCurrency(bill.totalDue)}`
-                  : "Complete payment"}
+                  ? t("pos.completePaymentAmount", { amount: formatCurrency(bill.totalDue) })
+                  : t("pos.completePayment")}
         </Button>
       </div>
       <BillShareDialog
@@ -801,50 +839,55 @@ function BillSummary({
   giftCardApplied: number;
   pending: boolean;
 }) {
+  const { t } = useI18n();
   if (!bill) {
-    return <p className="text-sm text-muted-foreground">Pricing the bill…</p>;
+    return <p className="text-sm text-muted-foreground">{t("pos.pricingBill")}</p>;
   }
   const source = bill.couponCode
-    ? `coupon ${bill.couponCode}`
+    ? t("pos.couponLabel", { code: bill.couponCode })
     : bill.promotionName
       ? bill.promotionName
       : bill.discountType === "FIXED"
-        ? "flat discount"
+        ? t("pos.flatDiscount")
         : null;
   return (
     <div className={pending ? "opacity-70" : undefined} aria-busy={pending}>
       <dl className="flex flex-col gap-1 text-sm">
-        <Row label="Subtotal" value={formatCurrency(bill.subtotal)} />
+        <Row label={t("pos.subtotal")} value={formatCurrency(bill.subtotal)} />
         {bill.discountAmount > 0 && (
           <Row
-            label={`Discount${source ? ` (${source})` : ""}`}
+            label={source ? t("pos.discountRow", { source }) : t("pos.discountRowPlain")}
             value={`− ${discountSummary(bill.discountPercent, bill.discountAmount, formatCurrency)}`}
             accent
           />
         )}
-        <Row label="Tax (included)" value={formatCurrency(bill.taxAmount)} muted />
+        <Row label={t("pos.taxIncluded")} value={formatCurrency(bill.taxAmount)} muted />
         {bill.loyaltyDiscountAmount > 0 && (
           <Row
-            label={`Loyalty (${bill.loyaltyPointsRedeemed} pts)`}
+            label={t("pos.loyaltyRow", { count: bill.loyaltyPointsRedeemed })}
             value={`− ${formatCurrency(bill.loyaltyDiscountAmount)}`}
             accent
           />
         )}
-        {bill.tipAmount > 0 && <Row label="Tip" value={formatCurrency(bill.tipAmount)} />}
-        {bill.deliveryFee > 0 && <Row label="Delivery fee" value={formatCurrency(bill.deliveryFee)} />}
+        {bill.tipAmount > 0 && <Row label={t("pos.tip")} value={formatCurrency(bill.tipAmount)} />}
+        {bill.deliveryFee > 0 && (
+          <Row label={t("pos.deliveryFee")} value={formatCurrency(bill.deliveryFee)} />
+        )}
       </dl>
       <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
-        <span className="text-sm font-medium text-foreground">Total due</span>
+        <span className="text-sm font-medium text-foreground">{t("pos.totalDue")}</span>
         <span className="text-lg font-semibold tabular-nums text-foreground">{formatCurrency(bill.totalDue)}</span>
       </div>
       {bill.amountPaid > 0 && (
         <dl className="mt-1 flex flex-col gap-1 text-sm">
-          <Row label="Paid so far" value={formatCurrency(bill.amountPaid)} />
+          <Row label={t("pos.paidSoFar")} value={formatCurrency(bill.amountPaid)} />
         </dl>
       )}
-      {giftCardApplied > 0 && <Row label="Gift card" value={`− ${formatCurrency(giftCardApplied)}`} accent />}
+      {giftCardApplied > 0 && (
+        <Row label={t("pos.giftCardRow")} value={`− ${formatCurrency(giftCardApplied)}`} accent />
+      )}
       <div className="mt-1 flex items-center justify-between">
-        <span className="text-sm text-muted-foreground">Balance due</span>
+        <span className="text-sm text-muted-foreground">{t("pos.balanceDue")}</span>
         <span className="text-base font-semibold tabular-nums text-foreground">
           {formatCurrency(Math.max(round2(bill.balanceDue - giftCardApplied), 0))}
         </span>

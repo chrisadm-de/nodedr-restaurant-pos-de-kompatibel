@@ -16,6 +16,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import { fromMinorUnits } from "@/lib/money-units";
+import { useI18n } from "@/lib/i18n/context";
 
 declare global {
   interface Window {
@@ -35,6 +36,7 @@ function openPaymentPage(url: string) {
 // and re-checks its status. "Paid" here is whatever the server says after it
 // has asked the provider itself, never what the customer's browser reports.
 export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string; branchId: string | null; disabled?: boolean }) {
+  const { t } = useI18n();
   const { data: active } = useActiveGateway();
   const create = useCreateGatewayPayment(branchId ?? "");
   const refresh = useRefreshGatewayPayment(branchId ?? "");
@@ -65,18 +67,24 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
     setError(null);
     create.mutate(
       { orderId, customerPhone: phone },
-      { onSuccess: setPay, onError: (e) => setError(e instanceof ApiError ? e.message : "Could not create the payment link") },
+      {
+        onSuccess: setPay,
+        onError: (e) => setError(e instanceof ApiError ? e.message : t("pos.couldNotCreatePaymentLink")),
+      },
     );
   };
   const amount = pay ? formatCurrency(fromMinorUnits(pay.amountMinor, pay.currency), pay.currency) : "";
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4" aria-label={`Pay online with ${active.name}`}>
+    <section
+      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4"
+      aria-label={t("pos.payOnlineWith", { name: active.name })}
+    >
       <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-        <Globe className="h-4 w-4" aria-hidden /> Pay online with {active.name}
+        <Globe className="h-4 w-4" aria-hidden /> {t("pos.payOnlineWith", { name: active.name })}
         {active.mode === "TEST" && (
           <span className="inline-flex items-center gap-1 rounded bg-warning/10 px-1.5 py-0.5 text-xs text-warning">
-            <FlaskConical className="h-3 w-3" aria-hidden /> Test mode
+            <FlaskConical className="h-3 w-3" aria-hidden /> {t("pos.testMode")}
           </span>
         )}
       </div>
@@ -84,18 +92,22 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       {!pay || pay.status === "EXPIRED" || pay.status === "FAILED" ? (
         <>
           <p className="text-xs text-muted-foreground">
-            Makes a {active.name} page for the amount still due on this bill. The customer pays there; card details never reach OrderRestro.
+            {t("pos.onlinePayHint", { name: active.name })}
           </p>
           {active.requiresCustomerPhone && (
             <div className="flex flex-col gap-1">
-              <Label htmlFor="gw-phone" className="text-xs">Customer phone (required by {active.name})</Label>
+              <Label htmlFor="gw-phone" className="text-xs">
+                {t("pos.customerPhoneRequired", { name: active.name })}
+              </Label>
               <Input id="gw-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
           )}
           <Button type="button" variant="outline" disabled={disabled || create.isPending || (active.requiresCustomerPhone && phone.length < 6)} onClick={start}>
-            {create.isPending ? "Creating link…" : "Create payment link"}
+            {create.isPending ? t("pos.creatingLink") : t("pos.createPaymentLink")}
           </Button>
-          {pay?.status === "EXPIRED" && <p className="text-xs text-muted-foreground">The last link expired. Create a new one.</p>}
+          {pay?.status === "EXPIRED" && (
+            <p className="text-xs text-muted-foreground">{t("pos.linkExpired")}</p>
+          )}
         </>
       ) : null}
 
@@ -104,17 +116,17 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
       {pay?.status === "CREATED" && pay.checkoutUrl && (
         <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3">
           <QRCodeSVG value={pay.checkoutUrl} size={168} level="M" marginSize={1} />
-          <p className="text-xs font-medium text-[#17251d]">Scan to pay {amount}</p>
+          <p className="text-xs font-medium text-[#17251d]">{t("pos.scanToPay", { amount })}</p>
           <div className="flex gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => openPaymentPage(pay.checkoutUrl!)}>
-              <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Open
+              <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden /> {t("pos.open")}
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard?.writeText(pay.checkoutUrl!).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}>
-              <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden /> {copied ? "Copied" : "Copy link"}
+              <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden /> {copied ? t("pos.copied") : t("pos.copyLink")}
             </Button>
           </div>
           <p className="text-xs text-neutral-600" role="status" aria-live="polite">
-            Waiting for the customer to pay. The bill closes only after {active.name} confirms the payment; this updates by itself.
+            {t("pos.waitingForCustomer", { name: active.name })}
           </p>
         </div>
       )}
@@ -123,13 +135,15 @@ export function OnlinePayment({ orderId, branchId, disabled }: { orderId: string
         <p className="flex items-start gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm text-success" role="status">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           {pay.mode === "TEST"
-            ? `Test payment of ${amount} worked. No real money moved and the bill is still unpaid.`
-            : `Paid ${amount} online.`}
+            ? t("pos.testPaymentWorked", { amount })
+            : t("pos.paidOnline", { amount })}
         </p>
       )}
       {pay?.status === "NEEDS_REVIEW" && (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-          A payment needs attention: {pay.note ?? "check the provider dashboard"}. It is listed under Settings → Payments.
+          {t("pos.paymentNeedsAttention", {
+            note: pay.note ?? t("pos.checkProviderDashboard"),
+          })}
         </p>
       )}
     </section>

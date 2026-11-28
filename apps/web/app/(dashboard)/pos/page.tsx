@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 export default function PosPage() {
   return (
@@ -40,6 +41,7 @@ export default function PosPage() {
 }
 
 function PosPageInner() {
+  const { t } = useI18n();
   const { branchId, isLoading: branchLoading } = useBranch();
   const { note, clear: clearNote, toast } = useNoteToast();
   const floorsQuery = useFloors(branchId);
@@ -161,7 +163,7 @@ function PosPageInner() {
       e.preventDefault();
       const item = findItemByCode(r.items, code);
       if (item) r.select(item);
-      else r.toast.error(`No menu item with barcode ${code}. Add the barcode to the item or its stock ingredient.`);
+      else r.toast.error(t("pos.scanUnknown", { code }));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -224,9 +226,10 @@ function PosPageInner() {
             setActiveOrder(order);
             setJustSent(true);
             setCartOpen(true);
-            toast.success(`Added to order #${order.orderNumber} — sent to kitchen`);
+            toast.success(t("pos.addedToOrder", { number: order.orderNumber }));
           },
-          onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not add items"),
+          onError: (err) =>
+            toast.error(err instanceof ApiError ? err.message : t("pos.couldNotAddItems")),
         },
       );
       return;
@@ -249,9 +252,10 @@ function PosPageInner() {
           setActiveOrder(order);
           setJustSent(true);
           setCartOpen(true);
-          toast.success(`Order #${order.orderNumber} sent to kitchen`);
+          toast.success(t("pos.orderSent", { number: order.orderNumber }));
         },
-        onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not create order"),
+        onError: (err) =>
+          toast.error(err instanceof ApiError ? err.message : t("pos.couldNotCreate")),
       },
     );
   };
@@ -304,8 +308,8 @@ function PosPageInner() {
   // it, same as arriving here from the Tables page's own "New order" link
   // (?tableId=... pre-fills this and never shows the picker).
   const tableLabel = (() => {
-    const t = tables.find((x) => x.id === tableId);
-    return t ? (t.name ?? `Table ${t.number}`) : "";
+    const tb = tables.find((x) => x.id === tableId);
+    return tb ? (tb.name ?? t("pos.tableName", { number: tb.number })) : "";
   })();
   const showTablePicker = orderType === "DINE_IN" && !tableId && !activeOrder;
 
@@ -321,10 +325,10 @@ function PosPageInner() {
           target="_blank"
           rel="noreferrer"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          title="Opens the customer-facing screen in a new window — drag it to the second monitor"
+          title={t("pos.customerDisplayHint")}
         >
           <MonitorSmartphone className="h-3.5 w-3.5" />
-          Customer display
+          {t("pos.customerDisplay")}
         </a>
       </div>
 
@@ -363,7 +367,7 @@ function PosPageInner() {
               className="mb-3 -ml-1 flex items-center gap-1 text-sm font-medium text-muted-foreground lg:hidden"
             >
               <ChevronLeft className="h-4 w-4" />
-              Back to menu
+              {t("pos.backToMenu")}
             </button>
             {activeOrder && (
               <div
@@ -371,7 +375,9 @@ function PosPageInner() {
                 className="mb-3 flex flex-col gap-2 rounded-xl border border-success/30 bg-success/10 p-3"
               >
                 <p className="text-sm font-medium text-foreground">
-                  {justSent ? `Order #${activeOrder.orderNumber} sent to kitchen` : `Bill #${activeOrder.orderNumber}`}
+                  {justSent
+                    ? t("pos.orderSentToKitchen", { number: activeOrder.orderNumber })
+                    : t("pos.billNumber", { number: activeOrder.orderNumber })}
                   {orderType === "DINE_IN" && tableId && (
                     <span className="font-normal text-muted-foreground"> · {tableLabel}</span>
                   )}
@@ -379,7 +385,7 @@ function PosPageInner() {
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {orderType === "DINE_IN" && tableId && (
                     <Button type="button" variant="outline" className="h-11" onClick={backToTable}>
-                      Back to this table
+                      {t("pos.backToTable")}
                     </Button>
                   )}
                   <Button
@@ -387,7 +393,7 @@ function PosPageInner() {
                     className={cn("h-11", !(orderType === "DINE_IN" && tableId) && "sm:col-span-2")}
                     onClick={resetForNewOrder}
                   >
-                    Back to POS menu
+                    {t("pos.backToPos")}
                   </Button>
                 </div>
               </div>
@@ -439,10 +445,10 @@ function PosPageInner() {
           <span className="flex items-center gap-2 text-sm font-semibold">
             <ShoppingCart className="h-5 w-5" />
             {activeOrder
-              ? `Order #${activeOrder.orderNumber} — pay`
+              ? t("pos.orderPay", { number: activeOrder.orderNumber })
               : lines.length > 0
-                ? `View cart · ${lines.reduce((n, l) => n + l.quantity, 0)} items`
-                : `Open bill #${existingOrder?.orderNumber} — view`}
+                ? t("pos.viewCartItems", { count: lines.reduce((n, l) => n + l.quantity, 0) })
+                : t("pos.openBillView", { number: existingOrder?.orderNumber ?? "" })}
           </span>
           {!activeOrder && lines.length > 0 && (
             <span className="text-sm font-semibold tabular-nums">

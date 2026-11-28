@@ -16,6 +16,7 @@ import { SavedAddressPicker } from "@/components/pos/saved-address-picker";
 import type { RestaurantTable } from "@/hooks/use-tables";
 import { formatCurrency } from "@/lib/format";
 import { subtotalOf } from "@/lib/pricing-preview";
+import { useI18n } from "@/lib/i18n/context";
 
 export type PosOrderType = "DINE_IN" | "TAKEAWAY" | "DELIVERY";
 export interface DeliveryDetails {
@@ -74,6 +75,7 @@ export function CartPanel({
   /** Used to look up a returning customer's saved addresses by phone. */
   branchId?: string | null;
 }) {
+  const { t } = useI18n();
   const subtotal = subtotalOf(lines.map((l) => l.unitPrice * l.quantity));
   const deliveryReady =
     orderType !== "DELIVERY" ||
@@ -86,13 +88,13 @@ export function CartPanel({
       <Tabs value={orderType} onValueChange={(v) => onOrderTypeChange(v as PosOrderType)}>
         <TabsList className="w-full">
           <TabsTrigger value="TAKEAWAY" className="flex-1">
-            Takeaway
+            {t("pos.tab.takeaway")}
           </TabsTrigger>
           <TabsTrigger value="DINE_IN" className="flex-1">
-            Dine-in
+            {t("pos.tab.dineIn")}
           </TabsTrigger>
           <TabsTrigger value="DELIVERY" className="flex-1">
-            Delivery
+            {t("pos.tab.delivery")}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -100,18 +102,20 @@ export function CartPanel({
       {orderType === "DINE_IN" && (
         <Select value={tableId} onValueChange={(v) => onTableChange(v ?? "")}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select table">
+            <SelectValue placeholder={t("pos.selectTable")}>
               {(value: string | null) => {
-                const t = tables.find((table) => table.id === value);
-                if (!t) return "Select table";
-                return `${t.name ?? `Table ${t.number}`}${t.status === "OCCUPIED" ? " (occupied)" : ""}`;
+                const tb = tables.find((table) => table.id === value);
+                if (!tb) return t("pos.selectTable");
+                const base = tb.name ?? t("pos.tableName", { number: tb.number });
+                return `${base}${tb.status === "OCCUPIED" ? ` ${t("pos.occupied")}` : ""}`;
               }}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {tables.map((t) => (
-              <SelectItem key={t.id} value={t.id}>
-                {t.name ?? `Table ${t.number}`} {t.status === "OCCUPIED" ? "(occupied)" : ""}
+            {tables.map((tb) => (
+              <SelectItem key={tb.id} value={tb.id}>
+                {tb.name ?? t("pos.tableName", { number: tb.number })}{" "}
+                {tb.status === "OCCUPIED" ? t("pos.occupied") : ""}
               </SelectItem>
             ))}
           </SelectContent>
@@ -121,8 +125,8 @@ export function CartPanel({
       {orderType === "DELIVERY" && (
         <div className="flex flex-col gap-2">
           <Input
-            aria-label="Delivery address"
-            placeholder="Delivery address"
+            aria-label={t("pos.deliveryAddress")}
+            placeholder={t("pos.deliveryAddress")}
             value={delivery.address}
             onChange={(e) => onDeliveryChange({ ...delivery, address: e.target.value })}
           />
@@ -133,15 +137,15 @@ export function CartPanel({
           />
           <div className="grid grid-cols-2 gap-2">
             <Input
-              aria-label="Pincode"
-              placeholder="Pincode"
+              aria-label={t("pos.pincode")}
+              placeholder={t("pos.pincode")}
               inputMode="numeric"
               value={delivery.pincode}
               onChange={(e) => onDeliveryChange({ ...delivery, pincode: e.target.value })}
             />
             <Input
-              aria-label="Delivery phone number"
-              placeholder="Phone"
+              aria-label={t("pos.deliveryPhone")}
+              placeholder={t("pos.phone")}
               inputMode="tel"
               value={delivery.phone}
               onChange={(e) => onDeliveryChange({ ...delivery, phone: e.target.value })}
@@ -149,7 +153,7 @@ export function CartPanel({
           </div>
           {!deliveryReady && (
             <p role="alert" className="text-xs text-muted-foreground">
-              Add an address (5+ characters), pincode (3+) and phone number (6+) to send this order.
+              {t("pos.deliveryFieldsRequired")}
             </p>
           )}
         </div>
@@ -157,7 +161,7 @@ export function CartPanel({
 
       {orderType !== "DINE_IN" && (
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-          Schedule for later (optional)
+          {t("pos.scheduleForLater")}
           <Input
             type="datetime-local"
             value={scheduledFor}
@@ -168,12 +172,16 @@ export function CartPanel({
 
       {checkingTable && (
         <p role="status" className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-          Checking this table&apos;s open bills…
+          {t("pos.checkingBills")}
         </p>
       )}
       {openBills && openBills.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" role="group" aria-label="Open bills on this table">
-          <span>{openBills.length} open bills here — add to:</span>
+        <div
+          className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+          role="group"
+          aria-label={t("pos.openBillsGroup")}
+        >
+          <span>{t("pos.openBillsAddTo", { count: openBills.length })}</span>
           {openBills.map((b) => (
             <Button
               key={b.id}
@@ -192,9 +200,9 @@ export function CartPanel({
       {existingOrderNumber && (
         <div className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
           <span>
-            This table already has open order{" "}
+            {t("pos.tableHasOpenOrder")}{" "}
             <span className="font-medium text-foreground">#{existingOrderNumber}</span>
-            {lines.length > 0 && " — these items will be added to it as a new round."}
+            {lines.length > 0 && t("pos.itemsAddedAsRound")}
           </span>
         </div>
       )}
@@ -203,7 +211,7 @@ export function CartPanel({
         {lines.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <ShoppingCart className="h-8 w-8 opacity-40" />
-            <p className="text-sm">Cart is empty</p>
+            <p className="text-sm">{t("pos.cartEmpty")}</p>
           </div>
         ) : (
           <div className="flex flex-col divide-y divide-border">
@@ -223,17 +231,19 @@ export function CartPanel({
                     variant="outline"
                     size="icon"
                     className="h-9 w-9"
-                    aria-label={`Remove one ${line.name}`}
+                    aria-label={t("pos.removeOne", { name: line.name })}
                     onClick={() => onDecrement(line.key)}
                   >
                     <Minus className="h-3 w-3" />
                   </Button>
-                  <span className="w-6 text-center text-sm tabular-nums" aria-label="Quantity">{line.quantity}</span>
+                  <span className="w-6 text-center text-sm tabular-nums" aria-label={t("pos.quantity")}>
+                    {line.quantity}
+                  </span>
                   <Button
                     variant="outline"
                     size="icon"
                     className="h-9 w-9"
-                    aria-label={`Add one ${line.name}`}
+                    aria-label={t("pos.addOne", { name: line.name })}
                     onClick={() => onIncrement(line.key)}
                   >
                     <Plus className="h-3 w-3" />
@@ -242,7 +252,7 @@ export function CartPanel({
                     variant="ghost"
                     size="icon"
                     className="h-9 w-9 text-muted-foreground hover:text-destructive"
-                    aria-label={`Delete ${line.name} from cart`}
+                    aria-label={t("pos.deleteFromCart", { name: line.name })}
                     onClick={() => onRemove(line.key)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -256,21 +266,21 @@ export function CartPanel({
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Subtotal (incl. tax)</span>
+          <span className="text-muted-foreground">{t("pos.subtotalInclTax")}</span>
           <span className="font-semibold tabular-nums text-foreground">
             {formatCurrency(subtotal)}
           </span>
         </div>
         <Button className="h-11 w-full" disabled={!canSubmit} onClick={onSubmit}>
           {isSubmitting
-            ? "Sending to kitchen…"
+            ? t("pos.sendingToKitchen")
             : existingOrderNumber
-              ? "Add to order & send to kitchen"
-              : "Send to kitchen"}
+              ? t("pos.addToOrderAndSend")
+              : t("pos.sendToKitchen")}
         </Button>
         {onViewExistingOrder && existingOrderNumber && (
           <Button type="button" variant="outline" className="h-11 w-full" onClick={onViewExistingOrder}>
-            View bill #{existingOrderNumber} &amp; take payment
+            {t("pos.viewBillAndPay", { number: existingOrderNumber })}
           </Button>
         )}
       </div>

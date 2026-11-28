@@ -148,6 +148,29 @@ record starts here.
   settings, accounting, team). Roughly 1,900 strings across ~176 files remain;
   the shared `QueryError` and `ReasonDialog` are done, so those screens only need
   their own literals extracted.
+**German UI language: point of sale (POS) fully translated**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 223 new keys (224 → 447,
+  identical key set in all three). Covers the POS page, cart panel, product grid,
+  table picker, modifier picker, payment-method buttons, customer and saved-
+  address pickers, bill-share and online-payment panels, and the whole checkout
+  panel including the settlement summary.
+- `apps/web/components/pos/*` — all ten POS components now read every label
+  through `t()`. Kitchen-status columns, table-status labels and payment-method
+  names are key maps; `UPI` stays a brand name in every language.
+- Fixed a variable shadow that the translation exposed: `pos/page.tsx` declared
+  `const t = tables.find(...)` and would have shadowed the translate function.
+  Renamed to `tb`; `BillSummary` now calls the hook before its early return so
+  the hook order stays stable.
+- German terminology follows the KDS work: `Tisch`, `Rechnung`, `Wechselgeld`,
+  `Offener Betrag`, `Zahlung abschließen`, `Zum Mitnehmen / Vor Ort / Lieferung`.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, and all
+  279 keys used by the POS and KDS code resolve in both `en.json` and `de.json`
+  (no key can silently fall back). German POS strings confirmed in the built
+  client bundle.
+- Still English: orders list, tables page, inventory, settings, accounting,
+  team, reports, customers. ~1,700 strings across ~166 files remain.
+
 
 ## Unchanged from upstream
 
