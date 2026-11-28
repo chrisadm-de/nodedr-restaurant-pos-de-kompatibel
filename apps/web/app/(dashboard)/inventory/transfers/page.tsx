@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
@@ -68,10 +69,7 @@ export default function TransfersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-        <p className="text-sm text-muted-foreground">Move stock between your branches</p>
-      </div>
+      <InventoryHeading subtitleKey="stock.subtitleTransfers" />
       <InventoryTabs />
 
       <Card className="flex flex-col gap-4 p-4">

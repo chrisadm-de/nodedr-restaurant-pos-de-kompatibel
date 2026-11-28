@@ -1252,5 +1252,6 @@
   "stock.form.added": "{name} añadido",
   "stock.form.couldNotAdd": "No se pudo añadir el artículo",
   "stock.form.adding": "Añadiendo…",
-  "stock.form.addItem": "Añadir artículo"
+  "stock.form.addItem": "Añadir artículo",
+  "stock.subtitleTransfers": "Mueve stock entre tus sucursales"
 }

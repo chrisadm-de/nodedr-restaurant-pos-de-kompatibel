@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -17,10 +18,7 @@ export default function ShoppingListPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">Stock, daily production, purchasing, and food waste</p>
-        </div>
+        <InventoryHeading />
         <div className="flex gap-2 print:hidden">
           <a className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-sm hover:bg-muted" href={csvUrl("journal/reorder.csv", branchId)}>Download CSV</a>
           <button type="button" className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-sm hover:bg-muted" onClick={() => window.print()}>Print</button>

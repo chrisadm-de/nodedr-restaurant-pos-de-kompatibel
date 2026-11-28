@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import { useMemo, useState } from "react";
 import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { selectClass } from "@/components/inventory/production-entry-dialog";
@@ -37,10 +38,7 @@ export default function StockReportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-        <p className="text-sm text-muted-foreground">Stock, daily production, purchasing, and food waste</p>
-      </div>
+      <InventoryHeading />
       <InventoryTabs />
       <Card className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6">
         <div className="flex flex-col gap-1.5"><Label htmlFor="s-from">From</Label><Input id="s-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>

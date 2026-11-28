@@ -1252,5 +1252,6 @@
   "stock.form.added": "{name} hinzugefügt",
   "stock.form.couldNotAdd": "Artikel konnte nicht hinzugefügt werden",
   "stock.form.adding": "Wird hinzugefügt…",
-  "stock.form.addItem": "Artikel hinzufügen"
+  "stock.form.addItem": "Artikel hinzufügen",
+  "stock.subtitleTransfers": "Bestand zwischen Ihren Filialen umbuchen"
 }

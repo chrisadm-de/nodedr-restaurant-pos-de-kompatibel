@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import type { IngredientUnit } from "@nodedr-restaurant/types";
 import { useMemo, useState } from "react";
 import { InventoryTabs } from "@/components/inventory/inventory-tabs";
@@ -128,9 +129,6 @@ export default function StockTakePage() {
 
 function Header() {
   return (
-    <div>
-      <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-      <p className="text-sm text-muted-foreground">Stock, daily production, purchasing, and food waste</p>
-    </div>
+    <InventoryHeading />
   );
 }

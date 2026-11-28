@@ -324,6 +324,21 @@ record starts here.
   suppliers, purchase orders, shopping list, stock take, areas, stock report,
   movements) — roughly 600 strings — plus settings sub-pages, accounting, team,
   reports, marketing, delivery and docs.
+**German UI language: inventory sub-page headers unified**
+
+- `apps/web/components/inventory/inventory-heading.tsx` — new shared heading.
+  Eleven inventory sub-pages (areas, journal, procurement, purchase-orders,
+  recipes, shopping-list, stock-report, stock-take, suppliers, transfers, waste)
+  each duplicated the same `<h1>Inventory</h1>` + subtitle block. It is now one
+  component that translates both strings, and Transfers passes
+  `subtitleKey="stock.subtitleTransfers"` for its own wording.
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 1 new key
+  (`stock.subtitleTransfers`; 1254 → 1255), identical key set in all three.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76.
+- Still English inside those pages: their own filter bars, tables and dialogs —
+  ~181 strings across the eleven files, largest are waste (28), procurement
+  (25) and areas (23) — plus the rest of inventory, settings sub-pages,
+  accounting, team, reports, marketing, delivery and docs.
 - Still English: the other settings sub-pages (payment gateways, verifactu,
   backup, integrations, staff, roles, security, sync, updates, webhooks,
   api-keys, audit-log, buzzers, customer-screen), inventory (767 strings),

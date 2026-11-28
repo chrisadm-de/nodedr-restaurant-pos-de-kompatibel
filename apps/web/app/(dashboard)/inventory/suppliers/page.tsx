@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { AddSupplierDialog } from "@/components/inventory/add-supplier-dialog";
@@ -20,12 +21,7 @@ export default function SuppliersPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">
-            Stock, daily production, purchasing, and food waste
-          </p>
-        </div>
+        <InventoryHeading />
         <AddSupplierDialog branchId={branchId} />
       </div>
 

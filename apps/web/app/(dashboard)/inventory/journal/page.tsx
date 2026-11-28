@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import type { StockJournalType } from "@nodedr-restaurant/types";
 import { ArrowLeftRight, ChefHat, ClipboardCheck, Trash2 } from "lucide-react";
 import { Suspense, useState } from "react";
@@ -71,10 +72,7 @@ function JournalShell() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">Stock, daily production, purchasing, and food waste</p>
-        </div>
+        <InventoryHeading />
         {view !== "new" && <Button onClick={() => { setEditing(null); setEditingProd(null); go("new"); }}>New stock journal</Button>}
       </div>
       <InventoryTabs />

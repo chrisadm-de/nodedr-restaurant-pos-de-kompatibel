@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import { useState } from "react";
 import { InventoryTabs } from "@/components/inventory/inventory-tabs";
 import { LogWasteDialog, WASTE_REASONS } from "@/components/inventory/log-waste-dialog";
@@ -49,10 +50,7 @@ export default function WastePage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-          <p className="text-sm text-muted-foreground">Stock, daily production, purchasing, and food waste</p>
-        </div>
+        <InventoryHeading />
         <LogWasteDialog branchId={branchId} />
       </div>
       <InventoryTabs />

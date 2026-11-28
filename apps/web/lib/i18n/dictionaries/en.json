@@ -1252,5 +1252,6 @@
   "stock.form.added": "{name} added",
   "stock.form.couldNotAdd": "Could not add the item",
   "stock.form.adding": "Adding…",
-  "stock.form.addItem": "Add item"
+  "stock.form.addItem": "Add item",
+  "stock.subtitleTransfers": "Move stock between your branches"
 }

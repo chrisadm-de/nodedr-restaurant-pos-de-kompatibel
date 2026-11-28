@@ -1,5 +1,6 @@
 "use client";
 
+import { InventoryHeading } from "@/components/inventory/inventory-heading";
 import { MoreHorizontal } from "lucide-react";
 import { CreateInvoiceDialog } from "@/components/inventory/create-invoice-dialog";
 import { CreatePurchaseRequestDialog } from "@/components/inventory/create-purchase-request-dialog";
@@ -294,12 +295,7 @@ export default function ProcurementPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[32px] font-semibold tracking-tight text-foreground">Inventory</h1>
-        <p className="text-sm text-muted-foreground">
-          Stock, daily production, purchasing, and food waste
-        </p>
-      </div>
+      <InventoryHeading />
 
       <InventoryTabs />
 
