@@ -796,11 +796,18 @@ export class FiskaltrustDeService {
       this.mode === 'byodc' ? `${this.baseUrl}/json/v1/sign` : `${this.baseUrl}/v2/sign`;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (this.mode === 'cloud') {
-      headers['x-cashbox-id'] = this.cashboxId;
-      headers['x-cashbox-accesstoken'] = this.accessToken;
       // Idempotency key: fresh per operation. The body is deterministic per
       // receipt (cbReceiptMoment pinned), so a retry is safe.
       headers['x-operation-id'] = randomUUID();
+    }
+    if (this.cashboxId && this.accessToken) {
+      // Both routes accept the same headers: the Cloud requires them, and a
+      // BYODC Middleware in hosted/queue-configuration mode also rejects
+      // /json/v1/sign without them (400 "cashboxid not provided"), because its
+      // launcher route the request to the configured queue via them. Sending
+      // them unconditionally when configured is therefore correct for both.
+      headers['x-cashbox-id'] = this.cashboxId;
+      headers['x-cashbox-accesstoken'] = this.accessToken;
     }
 
     const res = await fetch(url, {
