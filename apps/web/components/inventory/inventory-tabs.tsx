@@ -3,34 +3,36 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { hasPermission, useCurrentUser } from "@/hooks/use-auth";
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { label: "Stock items", href: "/inventory" },
-  { label: "Areas", href: "/inventory/areas" },
-  { label: "Stock take", href: "/inventory/stock-take" },
-  { label: "Shopping list", href: "/inventory/shopping-list" },
-  { label: "Stock journal", href: "/inventory/journal" },
-  { label: "Stock report", href: "/inventory/stock-report" },
-  { label: "Recipes", href: "/inventory/recipes" },
-  { label: "Yield analysis", href: "/inventory/yield-analysis" },
-  { label: "Suppliers", href: "/inventory/suppliers" },
-  { label: "Purchase Orders", href: "/inventory/purchase-orders" },
-  { label: "Procurement", href: "/inventory/procurement" },
-  { label: "Transfers", href: "/inventory/transfers" },
-  { label: "Waste", href: "/inventory/waste" },
+  { labelKey: "stock.tab.items", href: "/inventory" },
+  { labelKey: "stock.tab.areas", href: "/inventory/areas" },
+  { labelKey: "stock.tab.stockTake", href: "/inventory/stock-take" },
+  { labelKey: "stock.tab.shoppingList", href: "/inventory/shopping-list" },
+  { labelKey: "stock.tab.journal", href: "/inventory/journal" },
+  { labelKey: "stock.tab.report", href: "/inventory/stock-report" },
+  { labelKey: "stock.tab.recipes", href: "/inventory/recipes" },
+  { labelKey: "stock.tab.yield", href: "/inventory/yield-analysis" },
+  { labelKey: "stock.tab.suppliers", href: "/inventory/suppliers" },
+  { labelKey: "stock.tab.purchaseOrders", href: "/inventory/purchase-orders" },
+  { labelKey: "stock.tab.procurement", href: "/inventory/procurement" },
+  { labelKey: "stock.tab.transfers", href: "/inventory/transfers" },
+  { labelKey: "stock.tab.waste", href: "/inventory/waste" },
 ];
 
 // Tabs a Stock Journal manager (no general inventory permission) can actually use; the rest would only show errors.
 const JOURNAL_TABS = new Set(["/inventory/journal", "/inventory/waste"]);
 
 export function InventoryTabs() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const { data: me } = useCurrentUser();
   const tabs = hasPermission(me?.user, "inventory.manage") ? TABS : TABS.filter((t) => JOURNAL_TABS.has(t.href));
 
   return (
-    <nav aria-label="Inventory sections" className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={t("stock.tabsAria")} className="flex gap-1 overflow-x-auto border-b border-border">
       {tabs.map((tab) => {
         const isActive =
           tab.href === "/inventory" ? pathname === "/inventory" : pathname?.startsWith(tab.href);
@@ -45,7 +47,7 @@ export function InventoryTabs() {
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </Link>
         );
       })}

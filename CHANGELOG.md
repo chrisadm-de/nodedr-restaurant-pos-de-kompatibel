@@ -296,6 +296,34 @@ record starts here.
   keys used by the settings page resolve in en/es/de. German settings strings
   confirmed in the built client bundle. The one remaining literal is the UPI
   placeholder `yourshop@okbank`, which is an example value, not UI copy.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 75
+  keys used by the settings page resolve in en/es/de. German settings strings
+  confirmed in the built client bundle. The one remaining literal is the UPI
+  placeholder `yourshop@okbank`, which is an example value, not UI copy.
+
+**German UI language: inventory landing page, tabs and item dialogs**
+
+- `apps/web/lib/i18n/dictionaries/{en,es,de}.json` — 106 new keys (1148 → 1254,
+  identical key set in all three). Covers the inventory list, its "today" tiles
+  and filters, the section tabs, the adjust-stock dialog and the add-item form.
+- `apps/web/lib/restaurant-stock.ts` — added `STOCK_CATEGORY_KEYS` and
+  `STORAGE_AREA_KEYS`. These translate for display only: the stored value stays
+  English because filters, grouping and the API compare against it. An
+  owner-typed category that is not in the map is shown exactly as typed.
+- `app/(dashboard)/inventory/page.tsx`, `components/inventory/inventory-tabs.tsx`,
+  `adjust-stock-dialog.tsx`, `add-ingredient-dialog.tsx` — every label through
+  `t()`. The tabs' `TABS` array became `labelKey`.
+- Renamed one more `t` shadow: the "today" tile list used `.map((t) => ...)`,
+  which would have collided with the translate function once that component
+  started using it.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web tests 76/76, all 93
+  keys used by these files resolve in en/es/de. German inventory strings
+  confirmed in the built client bundle.
+- Still English: the remaining inventory screens (journal, stock journal
+  voucher, recipes, production, procurement, waste, transfers, yield analysis,
+  suppliers, purchase orders, shopping list, stock take, areas, stock report,
+  movements) — roughly 600 strings — plus settings sub-pages, accounting, team,
+  reports, marketing, delivery and docs.
 - Still English: the other settings sub-pages (payment gateways, verifactu,
   backup, integrations, staff, roles, security, sync, updates, webhooks,
   api-keys, audit-log, buzzers, customer-screen), inventory (767 strings),
