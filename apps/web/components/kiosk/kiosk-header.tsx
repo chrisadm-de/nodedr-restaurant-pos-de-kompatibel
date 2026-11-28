@@ -5,9 +5,10 @@ import type { Locale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/utils";
 import { TOUCH } from "./kiosk-ui";
 
-// Spanish-first; English is the optional second language. (French and other
-// dashboard languages exist but have no kiosk copy, so they are not offered.)
-export const LOCALES_SHOWN: Locale[] = ["es", "en"];
+// German-first for this fork; English is the optional second language.
+// Spanish is kept third so an existing Spanish-speaking site still works.
+// (French has no full kiosk copy, so it is not offered.)
+export const LOCALES_SHOWN: Locale[] = ["de", "en", "es"];
 
 export function KioskHeader({
   name,

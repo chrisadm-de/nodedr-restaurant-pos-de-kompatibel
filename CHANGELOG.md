@@ -81,6 +81,35 @@ record starts here.
   a fork-owned mark, as the trademark policy requires ("give a fork its own name
   and its own logo").
 
+**German UI language (guest side complete, backoffice not yet translated)**
+
+- `apps/web/lib/i18n/dictionaries/de.json` — new German dictionary, 110 keys,
+  same key set as `en.json` (verified 110/110, no missing or extra keys). Every
+  key is actually translated; nothing falls back to the English string.
+- `apps/web/lib/i18n/locales.ts` — `de` registered in `LOCALES` and
+  `LOCALE_LABELS` ("Deutsch"), so the staff-side language switcher offers it.
+- `apps/web/lib/i18n/context.tsx` — `de.json` added to `DICTIONARIES`.
+- `apps/web/app/kiosk/[token]/page.tsx` — the kiosk is pinned to `de` instead of
+  `es`. `apps/web/components/kiosk/kiosk-header.tsx` — `LOCALES_SHOWN` is now
+  `["de", "en", "es"]`, so a guest can still switch to English or Spanish.
+- `apps/web/components/kiosk/kiosk-app.tsx` — currency formatting uses `de-DE`
+  for German, so amounts render as `12,50 €` instead of keeping the Spanish or
+  English grouping.
+- `apps/web/app/kiosk/[token]/layout.tsx`,
+  `apps/web/app/kiosk/[token]/manifest.webmanifest/route.ts` — the kiosk title,
+  PWA name and manifest `lang` were still Spanish (`Autopedido`, `lang: "es"`);
+  now German (`Selbstbedienung`, `lang: "de"`).
+- Scope: QR guest page and kiosk are fully German. The staff backoffice is only
+  German where translation keys already existed (sidebar navigation, plus the
+  handful of dialogs/screens wired to `t()`); roughly 1,000 UI strings across
+  ~177 files are still hardcoded English and need extraction before the
+  backoffice can be called German.
+- Verified: `tsc --noEmit` clean, `next build` succeeds, web test suite 76/76
+  pass, and `/kiosk/<token>` server-renders "Hier bestellen" / `<title>Selbstbedienung</title>`
+  with manifest `lang: "de"`. The language switcher's `de` entry was confirmed in
+  the built client bundle; no browser could be driven to click it (localhost
+  navigation is blocked by policy on this host).
+
 ## Unchanged from upstream
 
 - `LICENSE` — the AGPL-3.0 text is byte-identical to the canonical version from

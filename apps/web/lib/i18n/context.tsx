@@ -16,8 +16,9 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "./locales";
 import en from "./dictionaries/en.json";
 import es from "./dictionaries/es.json";
 import fr from "./dictionaries/fr.json";
+import de from "./dictionaries/de.json";
 
-const DICTIONARIES: Record<Locale, Record<string, string>> = { en, es, fr };
+const DICTIONARIES: Record<Locale, Record<string, string>> = { en, es, fr, de };
 const STORAGE_KEY = "nodedr-locale";
 
 function detectBrowserLocale(): Locale {
