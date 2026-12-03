@@ -52,7 +52,7 @@ describe('AccountingService day windows', () => {
     (prisma as any).periodClosing = {
       findFirst: jest.fn().mockResolvedValue(null),
     };
-    fiscalStub.recordDailyClosing.mockClear();
+    fiscalStub.recordDailyClosing = jest.fn().mockResolvedValue(undefined);
     await svc.closeDay('b1', 'u1', {
       businessDate: '2026-10-04',
       openingFloat: 100,
