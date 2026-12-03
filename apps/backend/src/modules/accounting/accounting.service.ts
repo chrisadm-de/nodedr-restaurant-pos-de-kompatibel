@@ -3,11 +3,20 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { CashClosingDto, ExpenseDto } from '@nodedr-restaurant/types';
+import type {
+  CashClosingDto,
+  CashMovementDto,
+  ExpenseDto,
+} from '@nodedr-restaurant/types';
 import { zonedRange } from '../../common/time';
 import { BranchTimeService } from '../../common/services/branch-time.service';
 import { PrismaService } from '../../prisma/prisma.service';
-import { expectedCash, gstSummary, round2 } from './accounting.calc';
+import {
+  expectedCash,
+  gstSummary,
+  netCashMovements,
+  round2,
+} from './accounting.calc';
 
 const dayStart = (d: string) => new Date(`${d}T00:00:00.000Z`);
 const dayAfter = (d: string) => new Date(dayStart(d).getTime() + 86_400_000);
@@ -81,7 +90,7 @@ export class AccountingService {
   async closingPreview(branchId: string, date: string, openingFloat = 0) {
     const from = dayStart(date); // @db.Date column: a plain calendar date
     const range = zonedRange(date, date, await this.time.tzForBranch(branchId));
-    const [sales, refunds, expenses] = await Promise.all([
+    const [sales, refunds, expenses, movements] = await Promise.all([
       this.prisma.payment.aggregate({
         where: {
           method: 'CASH',
@@ -102,20 +111,36 @@ export class AccountingService {
         where: { branchId, spentOn: from, paidFromCash: true },
         _sum: { amount: true },
       }),
+      this.prisma.cashMovement.findMany({
+        where: { branchId, businessDate: from },
+        select: { kind: true, amount: true },
+      }),
     ]);
     const cashSales = Number(sales._sum.amount ?? 0);
     const cashRefunds = Number(refunds._sum.amount ?? 0);
     const cashExpenses = Number(expenses._sum.amount ?? 0);
+    const netMovements = netCashMovements(movements);
     return {
       businessDate: date,
       openingFloat,
       cashSales: round2(cashSales - cashRefunds),
       cashExpenses: round2(cashExpenses),
+      payIns: round2(
+        movements
+          .filter((m) => m.kind === 'PAY_IN')
+          .reduce((s, m) => s + Number(m.amount), 0),
+      ),
+      payouts: round2(
+        movements
+          .filter((m) => m.kind === 'PAYOUT')
+          .reduce((s, m) => s + Number(m.amount), 0),
+      ),
       expectedCash: expectedCash(
         openingFloat,
         cashSales,
         cashRefunds,
         cashExpenses,
+        netMovements,
       ),
     };
   }
@@ -157,6 +182,63 @@ export class AccountingService {
       orderBy: { businessDate: 'desc' },
       take: 60,
     });
+  }
+
+  // --- Cash movements (pay-in / payout) -------------------------------------
+
+  /** A movement on a closed day would change the day's expected cash after
+   * the count was signed — block it like a post-close cash expense. */
+  private async assertDayOpen(branchId: string, businessDate: string) {
+    const closed = await this.prisma.cashClosing.findUnique({
+      where: {
+        branchId_businessDate: {
+          branchId,
+          businessDate: dayStart(businessDate),
+        },
+      },
+    });
+    if (closed)
+      throw new BadRequestException('That day is already closed');
+  }
+
+  async listMovements(branchId: string, from: string, to: string) {
+    return this.prisma.cashMovement.findMany({
+      where: {
+        branchId,
+        businessDate: { gte: dayStart(from), lte: dayStart(to) },
+      },
+      orderBy: [{ businessDate: 'desc' }, { createdAt: 'desc' }],
+      take: 500,
+    });
+  }
+
+  async createMovement(branchId: string, userId: string, dto: CashMovementDto) {
+    await this.assertDayOpen(branchId, dto.businessDate);
+    return this.prisma.cashMovement.create({
+      data: {
+        branchId,
+        businessDate: dayStart(dto.businessDate),
+        kind: dto.kind,
+        amount: dto.amount,
+        reason: dto.reason,
+        note: dto.note,
+        recordedById: userId,
+        clientRequestId: dto.clientRequestId,
+      },
+    });
+  }
+
+  async deleteMovement(branchId: string, id: string) {
+    const movement = await this.prisma.cashMovement.findFirst({
+      where: { id, branchId },
+    });
+    if (!movement) throw new NotFoundException('Cash movement not found');
+    await this.assertDayOpen(
+      branchId,
+      movement.businessDate.toISOString().slice(0, 10),
+    );
+    await this.prisma.cashMovement.delete({ where: { id } });
+    return { ok: true };
   }
 
   // --- Reports -------------------------------------------------------------

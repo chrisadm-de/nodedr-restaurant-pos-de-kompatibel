@@ -16,6 +16,9 @@ describe('AccountingService day windows', () => {
       expense: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
+      cashMovement: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     const time = { tzForBranch: jest.fn().mockResolvedValue('Asia/Kolkata') };
     return {
@@ -33,6 +36,18 @@ describe('AccountingService day windows', () => {
     expect(prisma.refund.aggregate.mock.calls[0][0].where.createdAt).toEqual(
       range,
     );
+  });
+
+  it('includes pay-ins and payouts in the closing preview', async () => {
+    const { svc, prisma } = setup();
+    prisma.cashMovement.findMany.mockResolvedValue([
+      { kind: 'PAY_IN', amount: '500' },
+      { kind: 'PAYOUT', amount: '300' },
+    ]);
+    const r = await svc.closingPreview('b1', '2026-10-04', 1000);
+    expect(r.payIns).toBe(500);
+    expect(r.payouts).toBe(300);
+    expect(r.expectedCash).toBe(1200);
   });
 });
 
@@ -117,5 +132,36 @@ describe('AccountingService reports', () => {
       } as never),
     ).rejects.toThrow(/already closed/);
     expect(prisma.expense.create).not.toHaveBeenCalled();
+  });
+
+  it('records a payout and blocks movements on a closed day', async () => {
+    const { svc, prisma } = setup();
+    prisma.cashMovement = {
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(async (a: any) => a.data),
+      findFirst: jest.fn().mockResolvedValue(null),
+    };
+    await svc.createMovement('b1', 'u1', {
+      businessDate: '2026-10-04',
+      kind: 'PAYOUT',
+      amount: 200,
+      reason: 'Safe drop',
+    } as never);
+    expect(prisma.cashMovement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ kind: 'PAYOUT', amount: 200 }),
+      }),
+    );
+
+    prisma.cashClosing.findUnique.mockResolvedValue({ id: 'close1' });
+    await expect(
+      svc.createMovement('b1', 'u1', {
+        businessDate: '2026-10-04',
+        kind: 'PAY_IN',
+        amount: 100,
+        reason: 'Change fund',
+      } as never),
+    ).rejects.toThrow(/already closed/);
+    expect(prisma.cashMovement.create).toHaveBeenCalledTimes(1);
   });
 });

@@ -10,6 +10,7 @@ import { StatusNote, useStatusNote } from "@/components/ui/status-note";
 import {
   useAccountingActions,
   useBranchOverview,
+  useCashMovements,
   useClosingPreview,
   useClosings,
   usePhoneTills,
@@ -25,7 +26,7 @@ import { BalanceSheetTab, BankTab, BudgetsTab } from "@/components/accounting/fi
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong");
-const TABS = ["expenses", "cash close", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
+const TABS = ["expenses", "cash close", "cash movements", "profit & loss", "balance sheet", "budgets", "bank", "gst", "branches"] as const;
 type Tab = (typeof TABS)[number];
 
 function monthRange() {
@@ -157,6 +158,8 @@ function CashClose({ branchId }: { branchId: string | null }) {
             <Row label="Opening float" value={formatCurrency(preview.openingFloat)} />
             <Row label="Cash sales (net of cash refunds)" value={formatCurrency(preview.cashSales)} />
             <Row label="Cash expenses" value={`− ${formatCurrency(preview.cashExpenses)}`} />
+            {preview.payIns > 0 && <Row label="Pay-ins (added to till)" value={`+ ${formatCurrency(preview.payIns)}`} />}
+            {preview.payouts > 0 && <Row label="Payouts (removed from till)" value={`− ${formatCurrency(preview.payouts)}`} />}
             <Row strong label="Expected in till" value={formatCurrency(preview.expectedCash)} />
           </div>
         )}
@@ -232,6 +235,85 @@ function CashClose({ branchId }: { branchId: string | null }) {
           </Card>
         </section>
       )}
+    </div>
+  );
+}
+
+function CashMovements({ branchId }: { branchId: string | null }) {
+  const [range, setRange] = useState(monthRange);
+  const { data, isLoading } = useCashMovements(branchId, range.from, range.to);
+  const { addCashMovement, deleteCashMovement } = useAccountingActions(branchId);
+  const [f, setF] = useState({ businessDate: iso(new Date()), kind: "PAYOUT", amount: "", reason: "", note: "" });
+  const { note: status, show, clear } = useStatusNote();
+
+  const submit = (e?: { preventDefault: () => void }) => {
+    e?.preventDefault();
+    const amount = Number(f.amount);
+    if (!f.reason.trim() || !(amount > 0)) return show("error", "Enter a reason and an amount");
+    addCashMovement.mutate(
+      { businessDate: f.businessDate, kind: f.kind, amount, reason: f.reason.trim(), note: f.note || undefined },
+      {
+        onSuccess: () => {
+          show("success", `${f.kind === "PAY_IN" ? "Pay-in" : "Payout"} of ${formatCurrency(amount)} recorded.`);
+          setF({ ...f, amount: "", reason: "", note: "" });
+        },
+        onError: (e) => show("error", errMsg(e)),
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form onSubmit={submit} className="grid gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-2 lg:grid-cols-5">
+        <Input aria-label="Movement date" type="date" value={f.businessDate} onChange={(e) => setF({ ...f, businessDate: e.target.value })} />
+        <select
+          aria-label="Movement kind"
+          value={f.kind}
+          onChange={(e) => setF({ ...f, kind: e.target.value })}
+          className="rounded-md border border-border bg-background px-3 py-2 text-sm"
+        >
+          <option value="PAYOUT">Payout (out of till)</option>
+          <option value="PAY_IN">Pay-in (into till)</option>
+        </select>
+        <Input aria-label="Movement amount" placeholder="Amount" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+        <Input aria-label="Movement reason" placeholder="Reason (Safe drop, Change fund…)" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+        <Input aria-label="Movement note" placeholder="Note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <div className="sm:col-span-2 lg:col-span-5">
+          <Button type="submit" disabled={addCashMovement.isPending}>Record movement</Button>
+        </div>
+        <p className="sm:col-span-2 lg:col-span-5 text-xs text-muted-foreground">
+          Movements move money in or out of the drawer mid-day (safe drops, change fund top-ups, owner draws). They change
+          the expected till content at day close but are never revenue or expense, so they do not touch profit &amp; loss or tax.
+        </p>
+        <div className="sm:col-span-2 lg:col-span-5"><StatusNote note={status} onClear={clear} /></div>
+      </form>
+      <RangePicker range={range} onChange={setRange} />
+      <Card className="flex flex-col divide-y divide-border p-2">
+        {isLoading ? (
+          <Skeleton className="m-4 h-12" />
+        ) : data && data.length > 0 ? (
+          <>
+            {data.map((m) => (
+              <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <span>
+                  <span className={cn("font-medium", m.kind === "PAY_IN" ? "text-success" : "text-destructive")}>
+                    {m.kind === "PAY_IN" ? "Pay-in" : "Payout"}
+                  </span>
+                  <span className="text-muted-foreground"> · {m.businessDate.slice(0, 10)} · {m.reason}{m.note && ` · ${m.note}`}</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  {m.kind === "PAY_IN" ? "+" : "−"} {formatCurrency(m.amount)}
+                  <Button size="sm" variant="outline" onClick={() => deleteCashMovement.mutate(m.id, { onError: (err) => toast.error(errMsg(err)) })}>
+                    Delete
+                  </Button>
+                </span>
+              </div>
+            ))}
+          </>
+        ) : (
+          <p className="p-6 text-center text-sm text-muted-foreground">No cash movements in this range.</p>
+        )}
+      </Card>
     </div>
   );
 }
@@ -359,6 +441,7 @@ export default function AccountingPage() {
       </div>
       {tab === "expenses" && <Expenses branchId={branchId} />}
       {tab === "cash close" && <CashClose branchId={branchId} />}
+      {tab === "cash movements" && <CashMovements branchId={branchId} />}
       {tab === "profit & loss" && <ProfitLossTab branchId={branchId} />}
       {tab === "balance sheet" && <BalanceSheetTab branchId={branchId} />}
       {tab === "budgets" && <BudgetsTab branchId={branchId} />}
