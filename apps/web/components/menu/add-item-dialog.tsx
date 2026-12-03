@@ -1,7 +1,7 @@
 "use client";
 
 import { ImagePlus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,14 +61,10 @@ export function AddItemDialog({
 
   const { data: stations } = useStations(branchId);
   const { data: settings } = useDisplaySettings(branchId);
-  // Set the default tax rate from the branch's tax regime preset once
-  // settings are loaded, so e.g. EU_VAT branches get 7% instead of the
-  // India-GST default of 5%.
-  useEffect(() => {
-    if (settings?.branch?.taxRegime) {
-      setTaxRatePercent(String(TAX_REGIME_PRESETS[settings.branch.taxRegime].defaultRate));
-    }
-  }, [settings?.branch?.taxRegime]);
+  // Tax rate state is seeded by reset() when the dialog opens and after each
+  // close, and `settings` is always loaded before a branch dialog can open
+  // (same query powers the dashboard header), so no set-state effect is
+  // needed here.
   const createItem = useCreateMenuItem(branchId);
   const uploadImage = useUploadItemImage();
   const priceLabel =
