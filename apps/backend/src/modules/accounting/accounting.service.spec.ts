@@ -136,7 +136,7 @@ describe('AccountingService reports', () => {
 
   it('records a payout and blocks movements on a closed day', async () => {
     const { svc, prisma } = setup();
-    prisma.cashMovement = {
+    (prisma as any).cashMovement = {
       findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn(async (a: any) => a.data),
       findFirst: jest.fn().mockResolvedValue(null),
@@ -147,7 +147,7 @@ describe('AccountingService reports', () => {
       amount: 200,
       reason: 'Safe drop',
     } as never);
-    expect(prisma.cashMovement.create).toHaveBeenCalledWith(
+    expect((prisma as any).cashMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ kind: 'PAYOUT', amount: 200 }),
       }),
@@ -162,6 +162,6 @@ describe('AccountingService reports', () => {
         reason: 'Change fund',
       } as never),
     ).rejects.toThrow(/already closed/);
-    expect(prisma.cashMovement.create).toHaveBeenCalledTimes(1);
+    expect((prisma as any).cashMovement.create).toHaveBeenCalledTimes(1);
   });
 });

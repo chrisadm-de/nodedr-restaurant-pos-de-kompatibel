@@ -37,9 +37,9 @@ describe('accounting maths', () => {
     // +500 pay-in raises the till content, -300 payout lowers it.
     expect(expectedCash(1000, 5200, 200, 800, 500 - 300)).toBe(5400);
     expect(netCashMovements([
-      { kind: 'PAY_IN', amount: '500' },
-      { kind: 'PAYOUT', amount: '300' },
-      { kind: 'PAYOUT', amount: '0.50' },
+      { kind: 'PAY_IN', amount: 500 },
+      { kind: 'PAYOUT', amount: 300 },
+      { kind: 'PAYOUT', amount: 0.5 },
     ])).toBe(199.5);
   });
 });
