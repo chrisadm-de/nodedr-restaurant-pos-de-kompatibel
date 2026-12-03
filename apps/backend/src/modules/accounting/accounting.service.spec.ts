@@ -1,11 +1,14 @@
-/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access -- hand-built Prisma/jest mocks */
+/* eslint-disable @typescript-eslint/require-await, @typescript-eslint/no-unsafe-return -- hand-built Prisma/jest mocks */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call */
 import type { FiskaltrustDeService } from '../fiskaltrust-de/fiskaltrust-de.service';
 import { AccountingService } from './accounting.service';
 
 // The fiskaltrust service is stubbed in every accounting spec: the cash
 // closing must work with the fiscal module off, and no spec may POST.
-const fiscalStub = { recordDailyClosing: jest.fn().mockResolvedValue(undefined) } as unknown as FiskaltrustDeService;
+const recordDailyClosingSpy = jest.fn().mockResolvedValue(undefined);
+const fiscalStub = {
+  recordDailyClosing: recordDailyClosingSpy,
+} as unknown as FiskaltrustDeService;
 
 // Guards the bug where report windows were cut at UTC midnight instead of
 // the restaurant's local midnight.
@@ -52,18 +55,18 @@ describe('AccountingService day windows', () => {
     (prisma as any).periodClosing = {
       findFirst: jest.fn().mockResolvedValue(null),
     };
-    fiscalStub.recordDailyClosing = jest.fn().mockResolvedValue(undefined);
+    recordDailyClosingSpy.mockClear();
     await svc.closeDay('b1', 'u1', {
       businessDate: '2026-10-04',
       openingFloat: 100,
       countedCash: 100,
-    } as never);
+    });
     expect((prisma as any).cashClosing.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ closedById: 'u1' }),
       }),
     );
-    expect(fiscalStub.recordDailyClosing).toHaveBeenCalledWith(
+    expect(recordDailyClosingSpy).toHaveBeenCalledWith(
       expect.objectContaining({ branchId: 'b1', businessDate: '2026-10-04' }),
     );
   });
@@ -115,7 +118,12 @@ describe('AccountingService reports', () => {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
         findMany: jest.fn().mockResolvedValue([]),
       },
-      periodClosing: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), create: jest.fn(async (a: any) => a.data) },
+      periodClosing: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn(async (a: any) => a.data),
+      },
       payrollRun: {
         findMany: jest.fn().mockResolvedValue([
           {

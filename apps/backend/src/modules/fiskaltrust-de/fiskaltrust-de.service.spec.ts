@@ -92,7 +92,12 @@ describe('fiskaltrust DE case values', () => {
 describe('buildItems', () => {
   const baseOrder = {
     items: [
-      { nameSnapshot: 'Schnitzel', quantity: 2, lineTotal: 30, taxRateSnapshot: 7 },
+      {
+        nameSnapshot: 'Schnitzel',
+        quantity: 2,
+        lineTotal: 30,
+        taxRateSnapshot: 7,
+      },
       { nameSnapshot: 'Bier', quantity: 1, lineTotal: 10, taxRateSnapshot: 19 },
     ],
     payments: [{ method: 'CARD', amount: 40 }],
@@ -140,27 +145,34 @@ describe('recordPaidOrder country gate', () => {
     const created: unknown[] = [];
     const tx = {
       order: {
-        findUniqueOrThrow: async () => ({
-          id: 'o1',
-          orderNumber: '20261127-0001',
-          branchId: 'b1',
-          totalAmount: 40,
-          billedAt: new Date('2026-11-27T10:00:00Z'),
-          updatedAt: new Date('2026-11-27T10:00:00Z'),
-          items: [
-            { nameSnapshot: 'Schnitzel', quantity: 1, lineTotal: 40, taxRateSnapshot: 7 },
-          ],
-          payments: [{ method: 'CASH', amount: 40 }],
-          discountAmount: 0,
-          loyaltyDiscountAmount: 0,
-          tipAmount: 0,
-          branch,
-        }),
+        findUniqueOrThrow: () =>
+          Promise.resolve({
+            id: 'o1',
+            orderNumber: '20261127-0001',
+            branchId: 'b1',
+            totalAmount: 40,
+            billedAt: new Date('2026-11-27T10:00:00Z'),
+            updatedAt: new Date('2026-11-27T10:00:00Z'),
+            items: [
+              {
+                nameSnapshot: 'Schnitzel',
+                quantity: 1,
+                lineTotal: 40,
+                taxRateSnapshot: 7,
+              },
+            ],
+            payments: [{ method: 'CASH', amount: 40 }],
+            discountAmount: 0,
+            loyaltyDiscountAmount: 0,
+            tipAmount: 0,
+            branch,
+          }),
       },
       ftReceipt: {
-        findFirst: async () => null,
-        create: async (args: unknown) => {
+        findFirst: () => Promise.resolve(null),
+        create: (args: unknown) => {
           created.push(args);
+          return Promise.resolve();
         },
       },
     };
@@ -181,7 +193,10 @@ describe('recordPaidOrder country gate', () => {
 
   it('is a no-op when the module is disabled', async () => {
     const { tx, created } = txWith({ country: 'DE', taxRegime: 'EU_VAT' });
-    await service({ FISKALTRUST_DE_ENABLED: 'false' }).recordPaidOrder(tx as never, 'o1');
+    await service({ FISKALTRUST_DE_ENABLED: 'false' }).recordPaidOrder(
+      tx as never,
+      'o1',
+    );
     expect(created).toHaveLength(0);
   });
 });
@@ -209,15 +224,21 @@ describe('sendPending', () => {
   });
 
   function prismaWith(rows: unknown[]) {
-    const updates: Array<{ where: { id: string }; data: Record<string, unknown> }> = [];
+    const updates: Array<{
+      where: { id: string };
+      data: Record<string, unknown>;
+    }> = [];
     return {
       updates,
       prisma: {
         ftReceipt: {
-          findMany: async () => rows,
-          update: async (args: { where: { id: string }; data: Record<string, unknown> }) => {
+          findMany: () => Promise.resolve(rows),
+          update: (args: {
+            where: { id: string };
+            data: Record<string, unknown>;
+          }) => {
             updates.push(args);
-            return args;
+            return Promise.resolve(args);
           },
         },
       },
@@ -230,7 +251,14 @@ describe('sendPending', () => {
     orderNumber: '20261127-0001',
     receiptCase: RECEIPT_CASE_POS,
     chargeItems: JSON.stringify([
-      { Quantity: 1, Description: 'X', Amount: 40, VATRate: 7, Position: 1, ftChargeItemCase: '0' },
+      {
+        Quantity: 1,
+        Description: 'X',
+        Amount: 40,
+        VATRate: 7,
+        Position: 1,
+        ftChargeItemCase: '0',
+      },
     ]),
     payItems: JSON.stringify([
       { Description: 'CASH', Amount: 40, Position: 1, ftPayItemCase: '0' },
@@ -244,12 +272,14 @@ describe('sendPending', () => {
 
   it('marks a signed receipt SUBMITTED and stores the QR data', async () => {
     const { prisma, updates } = prismaWith([row]);
-    (global as unknown as { fetch: unknown }).fetch = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      text: async () => qrResponse,
-    }));
+    (global as unknown as { fetch: unknown }).fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        text: () => Promise.resolve(qrResponse),
+      }),
+    );
 
     const svc = new FiskaltrustDeService(prisma as never, config());
     await svc.sendPending();
@@ -261,12 +291,14 @@ describe('sendPending', () => {
 
   it('increments retryCount on failure without moving to FAILED yet', async () => {
     const { prisma, updates } = prismaWith([row]);
-    (global as unknown as { fetch: unknown }).fetch = jest.fn(async () => ({
-      ok: false,
-      status: 500,
-      statusText: 'Server Error',
-      text: async () => 'boom',
-    }));
+    (global as unknown as { fetch: unknown }).fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: false,
+        status: 500,
+        statusText: 'Server Error',
+        text: () => Promise.resolve('boom'),
+      }),
+    );
 
     const svc = new FiskaltrustDeService(prisma as never, config());
     await svc.sendPending();
