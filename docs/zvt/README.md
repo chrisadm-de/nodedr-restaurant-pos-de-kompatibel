@@ -15,6 +15,23 @@ Downloaded from the terminal vendor's open documentation portal:
 - http://www.terminalhersteller.de/downloads/PA00P015_13.13_final.pdf (2025-06-24 build)
 - http://terminalhersteller.de/downloads/PA00P016_04_en.pdf
 
+## Verified command codes (from PA00P015_13.13 table of contents)
+
+- `06 00` Registration (ch. 2.1)
+- `06 01` Authorization (ch. 2.2; sub-phases Start/Read Card/Transaction/
+  Intermediate Status/Release Card/Status/Receipt-Printout/Completion)
+- `06 30` Reversal (ch. 2.9); `06 23` Partial-Reversal of Pre-Auth/Reservation;
+  `06 25` Pre-Authorisation Reversal; `06 26` Reversal of external transaction
+- `06 31` Refund (ch. 2.15)
+- `06 50` End-of-Day (ch. 2.16)
+- `06 03` Account Balance Request; `06 0C` Book Tip; `06 22` Pre-Authorisation
+- Status-Information blocks after Authorization/Reversal and after End-of-Day
+  are in ch. 3.1.1 / 3.1.3 (bitmap-driven response fields)
+
+Note: earlier notes (and some blog posts) cite `0x0600` for Authorization and
+`0x0440` for Reversal — the authoritative 13.13 spec uses `06 01` / `06 30`
+as above. Implementation must follow the PDF.
+
 ## Implementation plan (planned module: `payments-terminal`)
 
 - Own ZVT client on Node `net.Socket` (port 2001), implemented against these
