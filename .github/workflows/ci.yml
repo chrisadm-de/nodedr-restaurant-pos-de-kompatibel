@@ -63,6 +63,18 @@ jobs:
         run: |
           pnpm --filter backend build
           node apps/backend/scripts/check-runtime-deps.cjs
+      - name: XRechnung CII validation (KoSIT scenarios 3.0.2)
+        run: |
+          # Official KoSIT validator + XRechnung configuration releases —
+          # pinned, no build-time installs.
+          wget -q https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar -O /tmp/validator.jar
+          wget -q "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip" -O /tmp/xr-config.zip
+          unzip -q /tmp/xr-config.zip -d /tmp/xr-config
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-jre-headless
+          XR_VALIDATOR_JAR=/tmp/validator.jar \
+            XR_SCENARIOS_XML=/tmp/xr-config/scenarios.xml \
+            node scripts/dev/validate-xrechnung-sample.mjs
       - name: Web unit tests
         run: pnpm --filter ./apps/web test
       - name: Web build
