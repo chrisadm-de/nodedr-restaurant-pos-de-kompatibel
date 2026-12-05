@@ -77,8 +77,11 @@ FROM node:22-alpine AS runtime
 # package). postgresql16-client (pg_dump/pg_restore) backs the Backup
 # module (apps/backend/src/backup/) — version-pinned to match the
 # postgres:16-alpine server in docker-compose.yml, since pg_dump's custom
-# format is not guaranteed compatible across major versions.
-RUN apk add --no-cache openssl eudev-libs libstdc++ postgresql16-client
+# format is not guaranteed compatible across major versions. Pinned via an
+# explicit v3.20 repository: newer node:XX-alpine bases ship newer Alpine
+# releases that dropped postgresql16 (CI run 47505279367), and the client
+# major must keep matching the compose server, not the base image.
+RUN apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/v3.20/main openssl eudev-libs libstdc++ postgresql16-client
 RUN mkdir -p /usr/local/lib/docker/cli-plugins
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=compose-fetch /docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
