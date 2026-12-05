@@ -37,6 +37,7 @@ export const PERMISSIONS = [
   { key: "delivery.rider", label: "Use the Rider App (own deliveries)", category: "Delivery" },
   { key: "staff.manage", label: "Manage Staff Schedules, Leave & Payroll", category: "Staff" },
   { key: "accounting.manage", label: "Manage Accounting", category: "Accounting" },
+  { key: "invoices.manage", label: "Issue & Manage B2B Invoices", category: "Accounting" },
   { key: "marketing.manage", label: "Manage Coupons, Promotions & Campaigns", category: "Marketing" },
   { key: "operations.manage", label: "Manage Equipment & Documents", category: "Operations" },
   { key: "system.update", label: "Manage App Updates", category: "Admin" },
@@ -107,7 +108,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
     "discounts.apply", "discounts.unlimited", "bills.print", "tables.manage", "tables.view", "menu.manage", "menu.view",
     "inventory.manage", "reports.access", "kds.manage",
     "reservations.manage", "customers.manage", "refunds.process",
-    "attendance.manage", "delivery.manage", "staff.manage", "accounting.manage", "marketing.manage", "operations.manage",
+    "attendance.manage", "delivery.manage", "staff.manage", "accounting.manage", "invoices.manage", "marketing.manage", "operations.manage",
     "menu.price", "table.session", "ratings.view", "nfc.manage",
   ],
   CASHIER: [
@@ -122,7 +123,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<StaffRole, PermissionKey[]> = {
   CHEF: ["kds.manage", "orders.accept", "menu.manage", "menu.view", "production.record", "production.post", "production.quality"],
   BARTENDER: ["orders.create", "orders.accept", "kds.manage", "menu.view", "tables.view"],
   DELIVERY_STAFF: ["orders.edit", "delivery.manage", "delivery.rider"],
-  ACCOUNTANT: ["sales.view", "dashboard.sales.view", "reports.access", "reports.financial.view", "data.export", "accounting.manage"],
+  ACCOUNTANT: ["sales.view", "dashboard.sales.view", "reports.access", "reports.financial.view", "data.export", "accounting.manage", "invoices.manage"],
   INVENTORY_MANAGER: ["inventory.manage", "reports.access"],
   // Runs the Stock Journal (production, transfers, waste, corrections, quality, reversals) and can see the menu,
   // but not suppliers, purchasing, recipes or other inventory settings.
